@@ -1,45 +1,17 @@
-// Server authoritative gate for every testing toolkit action.
+// Operator check shared by the commands that change server state.
 
 package com.huziyang520.merlinlib.impl;
 
-import com.huziyang520.merlinlib.config.ConfigManager;
 import net.minecraft.world.entity.player.Player;
 
 public final class PermissionGate {
-    private static final int OPERATOR_LEVEL = 2;
+    // 1.21.1 has no permission registry yet; level 2 is the gamemaster threshold.
+    private static final int GAMEMASTER_LEVEL = 2;
 
     private PermissionGate() {
     }
 
     public static boolean isOperator(Player player) {
-        return player != null && player.hasPermissions(OPERATOR_LEVEL);
-    }
-
-    public static boolean canUseTools(Player player) {
-        if (!ConfigManager.server().testingToolkitEnabled()) {
-            return false;
-        }
-        if (ConfigManager.server().restrictToolsToOperators()) {
-            return isOperator(player);
-        }
-        return true;
-    }
-
-    public static boolean canOpenEditor(Player player) {
-        if (!canUseTools(player)) {
-            return false;
-        }
-        return !ConfigManager.server().editorRequiresPermission() || isOperator(player);
-    }
-
-    public static boolean canOpenHealthEditor(Player player) {
-        if (!canUseTools(player)) {
-            return false;
-        }
-        return !ConfigManager.server().healthEditorRequiresPermission() || isOperator(player);
-    }
-
-    public static boolean toolkitEnabled() {
-        return ConfigManager.server().testingToolkitEnabled();
+        return player != null && player.hasPermissions(GAMEMASTER_LEVEL);
     }
 }

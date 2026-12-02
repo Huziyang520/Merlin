@@ -7,7 +7,7 @@ public final class UiAnimation {
     }
 
     public static ScreenIntro intro() {
-        return screenIntro();
+        return ScreenIntro.finished();
     }
 
     public static ScreenIntro screenIntro() {

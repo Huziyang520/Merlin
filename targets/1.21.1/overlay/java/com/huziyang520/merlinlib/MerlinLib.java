@@ -2,17 +2,19 @@
 
 package com.huziyang520.merlinlib;
 
+import com.huziyang520.merlinlib.advancement.CustomTrigger;
 import com.huziyang520.merlinlib.config.ConfigManager;
+import com.huziyang520.merlinlib.config.NoticeSettings;
 import com.huziyang520.merlinlib.content.BuiltInContent;
 import com.huziyang520.merlinlib.impl.ContentManager;
 import com.huziyang520.merlinlib.mixin.RangedAttributeAccessor;
 import com.huziyang520.merlinlib.api.MerlinApi;
-import com.huziyang520.merlinlib.loot.LootInjector;
 import com.huziyang520.merlinlib.api.NoticeMode;
+import com.huziyang520.merlinlib.loot.LootInjector;
 import com.huziyang520.merlinlib.notice.NoticeManager;
+import com.mojang.serialization.Lifecycle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import com.mojang.serialization.Lifecycle;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import com.huziyang520.merlinlib.platform.Services;
@@ -25,13 +27,6 @@ public class MerlinLib {
     private static boolean initialized;
 
     private MerlinLib() {
-    }
-
-    private static void registerOwnNotices() {
-        MerlinApi.notices().register(
-                ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "config_ui"),
-                NoticeMode.EVERY_JOIN,
-                Component.translatable("merlinlib.notice.config_ui"));
     }
 
     public static void init(Object loaderContext) {
@@ -47,11 +42,13 @@ public class MerlinLib {
         );
         Services.PACK.bootstrap(loaderContext);
         Services.REGISTRATIONS.bootstrap(loaderContext);
+        Services.REGISTRATIONS.register(net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES,
+                ResourceLocation.fromNamespaceAndPath("merlinlib", "custom"), () -> CustomTrigger.INSTANCE);
         Services.LIFECYCLE.bootstrap(loaderContext);
         Services.LOOT.bootstrap(loaderContext);
         LootInjector.install();
         NoticeManager.install();
-        registerOwnNotices();
+        NoticeSettings.init();
 
         Services.LIFECYCLE.onServerStarted(server -> {
             Lifecycle lifecycle = server.getWorldData().worldGenSettingsLifecycle();

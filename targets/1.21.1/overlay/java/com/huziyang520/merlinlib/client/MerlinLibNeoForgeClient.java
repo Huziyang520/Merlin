@@ -9,6 +9,7 @@ import net.minecraft.commands.Commands;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
@@ -17,11 +18,14 @@ import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = Constants.MOD_ID, dist = Dist.CLIENT)
 public class MerlinLibNeoForgeClient {
-    public MerlinLibNeoForgeClient(IEventBus modBus, ModContainer modContainer) {
-        IConfigScreenFactory factory = (mod, parent) -> new ConfigurationScreen(mod, parent);
-        modContainer.<IConfigScreenFactory>registerExtensionPoint(IConfigScreenFactory.class, () -> factory);
-        ConfigScreens.install(parent -> new ConfigurationScreen(modContainer, parent));
+    public MerlinLibNeoForgeClient(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener(this::onRegisterClientCommands);
+        ModContainer container = ModList.get().getModContainerById(Constants.MOD_ID).orElse(null);
+        if (container != null) {
+            container.registerExtensionPoint(IConfigScreenFactory.class,
+                    (IConfigScreenFactory) (mod, parent) -> new ConfigurationScreen(mod, parent));
+            ConfigScreens.install(parent -> new ConfigurationScreen(container, parent));
+        }
     }
 
     private void onRegisterClientCommands(RegisterClientCommandsEvent event) {

@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 public final class TomlFile implements ConfigReader {
@@ -90,6 +91,7 @@ public final class TomlFile implements ConfigReader {
         try {
             Files.write(path, lines, StandardCharsets.UTF_8);
         } catch (IOException exception) {
+            return;
         }
     }
 
@@ -127,6 +129,11 @@ public final class TomlFile implements ConfigReader {
             insertAt = index + 1;
         }
         lines.add(insertAt, line);
+    }
+
+    public static void rebuild(Path path, String defaults, Map<String, String> values) {
+        write(path, defaults);
+        rewrite(path, defaults, values);
     }
 
     public static void remove(Path path, Set<String> keys) {
@@ -176,6 +183,28 @@ public final class TomlFile implements ConfigReader {
             Files.write(path, lines, StandardCharsets.UTF_8);
         } catch (IOException exception) {
         }
+    }
+
+    public static Set<String> keysOf(String template) {
+        Set<String> keys = new java.util.LinkedHashSet<>();
+        String section = "";
+        for (String raw : template.split("\\R")) {
+            String line = raw.trim();
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+            if (line.startsWith("[") && line.endsWith("]")) {
+                section = line.substring(1, line.length() - 1).trim();
+                continue;
+            }
+            int equals = line.indexOf('=');
+            if (equals < 0) {
+                continue;
+            }
+            String key = line.substring(0, equals).trim();
+            keys.add(section.isEmpty() ? key : section + "." + key);
+        }
+        return keys;
     }
 
     private static void write(Path path, String content) {
@@ -230,6 +259,10 @@ public final class TomlFile implements ConfigReader {
             return value.substring(1, value.length() - 1);
         }
         return value;
+    }
+
+    private Optional<String> raw(String key) {
+        return Optional.ofNullable(this.values.get(key));
     }
 
     public boolean getBoolean(String key, boolean fallback) {
@@ -298,16 +331,16 @@ public final class TomlFile implements ConfigReader {
         return this.values.getOrDefault(key, fallback);
     }
 
-    public Map<String, String> entries() {
-        return new LinkedHashMap<>(this.values);
-    }
-
     public List<ContentError> errors() {
         return List.copyOf(this.errors);
     }
 
     public Path path() {
         return this.path;
+    }
+
+    public Map<String, String> values() {
+        return java.util.Collections.unmodifiableMap(new LinkedHashMap<>(this.values));
     }
 
     private void invalid(String key, String expected, String found) {

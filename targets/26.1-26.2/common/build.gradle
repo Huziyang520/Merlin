@@ -35,7 +35,10 @@ configurations {
 }
 
 def overlaidJava = [
+        'com/huziyang520/merlinlib/advancement/CustomTrigger.java',
+        'com/huziyang520/merlinlib/advancement/CustomTriggerInstance.java',
         'com/huziyang520/merlinlib/api/CombatApi.java',
+        'com/huziyang520/merlinlib/api/PlayerDeathApi.java',
         'com/huziyang520/merlinlib/loot/LootInjector.java',
         'com/huziyang520/merlinlib/datapack/GeneratedPackSource.java',
         'com/huziyang520/merlinlib/mixin/MerlinMixinPlugin.java',

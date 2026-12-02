@@ -1,4 +1,4 @@
-// Mixin mob ai.
+// Asks the mods' AI hooks the two questions that live on the mob itself: may it target that entity, and should it keep ...
 
 package com.huziyang520.merlinlib.mixin;
 

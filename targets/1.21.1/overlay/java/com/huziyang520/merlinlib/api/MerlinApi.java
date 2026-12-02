@@ -5,8 +5,8 @@ package com.huziyang520.merlinlib.api;
 import com.huziyang520.merlinlib.impl.CompatRegistry;
 import com.huziyang520.merlinlib.impl.EffectRegistry;
 import com.huziyang520.merlinlib.impl.EnchantingPowerScanner;
-import com.huziyang520.merlinlib.impl.EnchantmentRegistry;
 import com.huziyang520.merlinlib.impl.EnchantmentTextRegistry;
+import com.huziyang520.merlinlib.impl.EnchantmentRegistry;
 import com.huziyang520.merlinlib.impl.EvolutionRegistry;
 import com.huziyang520.merlinlib.impl.PotionRegistry;
 
@@ -17,6 +17,30 @@ public final class MerlinApi {
     private static final EventApi EVENTS = EventApi.INSTANCE;
 
     private MerlinApi() {
+    }
+
+    public static CooldownApi cooldowns() {
+        return CooldownApi.INSTANCE;
+    }
+
+    public static DropApi drops() {
+        return DropApi.INSTANCE;
+    }
+
+    public static EffectLedger ledger() {
+        return EffectLedger.INSTANCE;
+    }
+
+    public static CombatApi combat() {
+        return CombatApi.INSTANCE;
+    }
+
+    public static PlayerDeathApi playerDeath() {
+        return PlayerDeathApi.INSTANCE;
+    }
+
+    public static TradeApi trades() {
+        return TradeApi.INSTANCE;
     }
 
     public static EnchantmentApi enchantments() {
@@ -37,10 +61,6 @@ public final class MerlinApi {
 
     public static EventApi events() {
         return EVENTS;
-    }
-
-    public static CombatApi combat() {
-        return CombatApi.INSTANCE;
     }
 
     public static LootApi loot() {
@@ -77,5 +97,9 @@ public final class MerlinApi {
 
     public static CompatApi compat() {
         return CompatRegistry.INSTANCE;
+    }
+
+    public static AdvancementApi advancements() {
+        return AdvancementApi.INSTANCE;
     }
 }

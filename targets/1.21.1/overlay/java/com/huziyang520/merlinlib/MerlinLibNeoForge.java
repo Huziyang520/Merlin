@@ -1,18 +1,17 @@
-// NeoForge entrypoint.
+// NeoForge entrypoint: config files, the command tree and the enchanted book tab entry.
 
 package com.huziyang520.merlinlib;
 
 import com.huziyang520.merlinlib.command.MerlinCommand;
 import com.huziyang520.merlinlib.config.ConfigManager;
-import com.huziyang520.merlinlib.config.ConfigScope;
 import com.huziyang520.merlinlib.config.NeoConfigs;
-import com.huziyang520.merlinlib.config.NoticeSettings;
 import com.huziyang520.merlinlib.tools.MerlinCreativeEntries;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -21,23 +20,28 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 @Mod(Constants.MOD_ID)
 public class MerlinLibNeoForge {
     public MerlinLibNeoForge(IEventBus eventBus, ModContainer modContainer) {
-        NoticeSettings.init();
-        NeoConfigs.register(modContainer);
-        ConfigManager.setBackend(ConfigScope.CLIENT, NeoConfigs.clientBackend());
-        ConfigManager.setBackend(ConfigScope.SERVER, NeoConfigs.commonBackend());
+        eventBus.addListener(this::onBuildCreativeTab);
         eventBus.addListener(this::onConfigLoading);
         eventBus.addListener(this::onConfigReloading);
-        eventBus.addListener(this::onBuildCreativeTab);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        NeoConfigs.register(modContainer);
         MerlinLib.init(eventBus);
     }
 
     private void onConfigLoading(ModConfigEvent.Loading event) {
-        ConfigManager.onConfigLoaded(event.getConfig());
+        adopt(event.getConfig());
     }
 
     private void onConfigReloading(ModConfigEvent.Reloading event) {
-        ConfigManager.reload();
+        adopt(event.getConfig());
+    }
+
+    private static void adopt(ModConfig config) {
+        if (config.getType() == ModConfig.Type.CLIENT) {
+            ConfigManager.setBackend(NeoConfigs.clientBackend());
+        } else if (config.getType() == NeoConfigs.sharedType()) {
+            ConfigManager.setServerBackend(NeoConfigs.commonBackend());
+        }
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {

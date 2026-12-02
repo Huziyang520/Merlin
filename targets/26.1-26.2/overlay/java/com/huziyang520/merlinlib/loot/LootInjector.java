@@ -8,7 +8,6 @@ import com.huziyang520.merlinlib.platform.Services;
 import com.huziyang520.merlinlib.platform.services.ILootBridge;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -19,6 +18,7 @@ import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
 import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -86,6 +86,15 @@ public final class LootInjector {
                 anyEntry = true;
                 continue;
             }
+            if (rule.getForm() == LootInjection.Form.PLAIN_ITEM) {
+                LootPoolSingletonContainer.Builder<?> entry = baseEntry(rule);
+                for (LootItemFunction function : rule.getFunctions()) {
+                    entry = entry.apply(() -> function);
+                }
+                pool.add(entry);
+                anyEntry = true;
+                continue;
+            }
             for (String enchantmentId : rule.getEnchantments()) {
                 Holder<Enchantment> enchantment = resolve(registries, enchantmentId);
                 if (enchantment == null) {
@@ -110,7 +119,8 @@ public final class LootInjector {
     }
 
     private static LootPoolSingletonContainer.Builder<?> baseEntry(LootInjection injection) {
-        Item item = injection.getForm() == LootInjection.Form.ITEM ? injection.getItem()
+        Item item = injection.getForm() == LootInjection.Form.ITEM
+                || injection.getForm() == LootInjection.Form.PLAIN_ITEM ? injection.getItem()
                 : LootInjection.bookItem();
         LootPoolSingletonContainer.Builder<?> entry = LootItem.lootTableItem(item)
                 .setWeight(injection.getWeight())

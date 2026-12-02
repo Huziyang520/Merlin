@@ -5,12 +5,10 @@ package com.huziyang520.merlinlib.command;
 import com.huziyang520.merlinlib.Constants;
 import com.huziyang520.merlinlib.api.EnchantmentInfo;
 import com.huziyang520.merlinlib.api.MerlinApi;
-import com.huziyang520.merlinlib.config.ConfigManager;
-import com.huziyang520.merlinlib.config.ConfigScope;
-import com.huziyang520.merlinlib.config.ContentSnapshot;
 import com.huziyang520.merlinlib.content.EnchantmentDraft;
 import com.huziyang520.merlinlib.datapack.GeneratedPack;
 import com.huziyang520.merlinlib.impl.ContentManager;
+import com.huziyang520.merlinlib.impl.ContentValidator;
 import com.huziyang520.merlinlib.impl.IdValidator;
 import com.huziyang520.merlinlib.impl.PermissionGate;
 import com.mojang.brigadier.CommandDispatcher;
@@ -50,6 +48,8 @@ public final class MerlinCommand {
                         .executes(MerlinCommand::list))
                 .then(Commands.literal("pack")
                         .executes(MerlinCommand::packStatus))
+                .then(Commands.literal("validate")
+                        .executes(MerlinCommand::validate))
                 .then(Commands.literal("info")
                         .then(Commands.argument("id", StringArgumentType.string())
                                 .executes(MerlinCommand::info)))
@@ -66,22 +66,7 @@ public final class MerlinCommand {
                                                 .executes(context -> LayerCommand.apply(context.getSource(),
                                                         StringArgumentType.getString(context, "effect"),
                                                         IntegerArgumentType.getInteger(context, "layers"),
-                                                        IntegerArgumentType.getInteger(context, "seconds")))))))
-                .then(Commands.literal("editorhotkey")
-                        .requires(MerlinCommand::mayManage)
-                        .then(Commands.literal("on")
-                                .executes(context -> setEditorHotkey(context, true)))
-                        .then(Commands.literal("off")
-                                .executes(context -> setEditorHotkey(context, false)))));
-    }
-
-    private static int setEditorHotkey(CommandContext<CommandSourceStack> context, boolean enabled) {
-        ConfigManager.write(ConfigScope.CLIENT,
-                java.util.Map.of("editor.hotkey_enabled", Boolean.toString(enabled)));
-        context.getSource().sendSuccess(() -> Component.translatable(enabled
-                ? "command.merlinlib.editorhotkey.on"
-                : "command.merlinlib.editorhotkey.off"), false);
-        return 1;
+                                                        IntegerArgumentType.getInteger(context, "seconds"))))))));
     }
 
     private static boolean mayManage(CommandSourceStack source) {
@@ -92,9 +77,9 @@ public final class MerlinCommand {
     private static int list(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         Registry<Enchantment> registry = enchantmentRegistry(source);
-        ContentSnapshot snapshot = ContentManager.current();
+        Map<ResourceLocation, EnchantmentDraft> served = ContentManager.current();
 
-        List<ResourceLocation> present = snapshot.enchantments().keySet().stream()
+        List<ResourceLocation> present = served.keySet().stream()
                 .sorted()
                 .filter(registry::containsKey)
                 .toList();
@@ -106,7 +91,7 @@ public final class MerlinCommand {
                 .toList();
 
         if (present.isEmpty() && others.isEmpty()) {
-            source.sendSuccess(() -> Component.translatable("command.merlinlib.list.empty", snapshot.enchantments().size()), false);
+            source.sendSuccess(() -> Component.translatable("command.merlinlib.list.empty", served.size()), false);
             return 0;
         }
 
@@ -115,7 +100,7 @@ public final class MerlinCommand {
         } else {
             source.sendSuccess(() -> Component.translatable("command.merlinlib.list.header", present.size()), false);
             for (ResourceLocation id : present) {
-                EnchantmentDraft draft = snapshot.enchantments().get(id);
+                EnchantmentDraft draft = served.get(id);
                 source.sendSuccess(() -> Component.literal(" - " + id + " (" + draft.source().displayName() + ")"), false);
             }
         }
@@ -127,6 +112,17 @@ public final class MerlinCommand {
             }
         }
         return present.size() + others.size();
+    }
+
+    private static int validate(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        List<String> problems = ContentValidator.validate(source.getServer());
+        int served = ContentManager.current().size();
+        source.sendSuccess(() -> Component.literal("validated " + served + " enchantment(s), problems=" + problems.size()), false);
+        for (String problem : problems) {
+            source.sendSuccess(() -> Component.literal("  ! " + problem), false);
+        }
+        return problems.isEmpty() ? 1 : 0;
     }
 
     private static int info(CommandContext<CommandSourceStack> context) {
@@ -197,7 +193,7 @@ public final class MerlinCommand {
         Map<ResourceLocation, List<Resource>> visible = resources.listResourceStacks("enchantment",
                 id -> id.getNamespace().equals(Constants.MOD_ID));
         Registry<Enchantment> registry = enchantmentRegistry(source);
-        long inRegistry = ContentManager.current().enchantments().keySet().stream().filter(registry::containsKey).count();
+        long inRegistry = ContentManager.current().keySet().stream().filter(registry::containsKey).count();
 
         source.sendSuccess(() -> Component.literal(
                 "pack available=" + available
