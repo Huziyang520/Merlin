@@ -4,7 +4,6 @@ package com.huziyang520.merlinlib.command;
 
 import com.huziyang520.merlinlib.api.EnchantmentInfo;
 import com.huziyang520.merlinlib.api.MerlinApi;
-import com.huziyang520.merlinlib.config.ConfigDirectory;
 import com.huziyang520.merlinlib.config.ContentSnapshot;
 import com.huziyang520.merlinlib.content.EnchantmentDraft;
 import com.huziyang520.merlinlib.impl.ContentManager;
@@ -39,8 +38,6 @@ public final class MerlinCommand {
         dispatcher.register(Commands.literal("merlinlib")
                 .then(Commands.literal("list")
                         .executes(MerlinCommand::list))
-                .then(Commands.literal("content")
-                        .executes(MerlinCommand::contentStatus))
                 .then(Commands.literal("info")
                         .then(Commands.argument("id", StringArgumentType.string())
                                 .executes(MerlinCommand::info)))
@@ -152,30 +149,6 @@ public final class MerlinCommand {
         player.addItem(book);
         source.sendSuccess(() -> Component.translatable("command.merlinlib.book.given", id.toString(), level), false);
         return 1;
-    }
-
-    private static int contentStatus(CommandContext<CommandSourceStack> context) {
-        CommandSourceStack source = context.getSource();
-        String registered = ContentManager.registeredFingerprint();
-        String current = ConfigDirectory.fingerprint();
-        int active = ContentManager.current().enchantments().size();
-
-        source.sendSuccess(() -> Component.literal(
-                "content: registered=" + (registered.isEmpty() ? "(nothing)" : summarize(registered))
-                        + " onDisk=" + (current.isEmpty() ? "(no files)" : summarize(current))
-                        + " active=" + active), false);
-
-        if (registered.equals(current)) {
-            source.sendSuccess(() -> Component.translatable("command.merlinlib.content.current"), false);
-        } else {
-            source.sendSuccess(() -> Component.translatable("command.merlinlib.content.stale"), false);
-        }
-        return 1;
-    }
-
-    private static String summarize(String fingerprint) {
-        String trimmed = fingerprint.length() <= 48 ? fingerprint : fingerprint.substring(0, 45) + "...";
-        return "[" + fingerprint.length() + "b] " + trimmed;
     }
 
     private static Registry<Enchantment> enchantmentRegistry(CommandSourceStack source) {

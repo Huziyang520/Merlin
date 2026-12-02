@@ -35,6 +35,9 @@ public class MerlinLibForge {
                 com.huziyang520.merlinlib.config.ConfigManager.reload());
         Services.PACK.bootstrap(modBus);
         Services.REGISTRATIONS.bootstrap(modBus);
+        // 1.20.1 has no criterion trigger registry; the vanilla static list is the only lookup table.
+        net.minecraft.advancements.CriteriaTriggers.register(
+                com.huziyang520.merlinlib.advancement.CustomTrigger.INSTANCE);
         Services.LIFECYCLE.bootstrap(modBus);
         Services.LOOT.bootstrap(modBus);
         LootInjector.install();
@@ -42,7 +45,6 @@ public class MerlinLibForge {
         com.huziyang520.merlinlib.reload.ContentReloadListener.install();
         ConfigManager.reload();
         com.huziyang520.merlinlib.config.NoticeSettings.init();
-        com.huziyang520.merlinlib.notice.BuiltInNotices.register();
         widenAttributeCeilings();
         MerlinApi.lifecycle().onServerStarting(SmeltingLookup::initialize);
         BuiltInContent.register();

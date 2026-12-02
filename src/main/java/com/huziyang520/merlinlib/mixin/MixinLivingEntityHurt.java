@@ -2,11 +2,15 @@
 
 package com.huziyang520.merlinlib.mixin;
 
+import com.huziyang520.merlinlib.api.CombatApi;
+import com.huziyang520.merlinlib.api.DamageSnapshot;
 import com.huziyang520.merlinlib.event.BuiltInEvents;
 import com.huziyang520.merlinlib.event.EnchantmentEventDispatcher;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.mutable.MutableFloat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -39,14 +43,17 @@ public class MixinLivingEntityHurt {
     @Inject(method = "actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V",
             at = @At("RETURN"), require = 1)
     private void merlinlib$postHurt(DamageSource source, float amount, CallbackInfo info) {
-        if (!EnchantmentEventDispatcher.hasCallbacks(BuiltInEvents.POST_HURT)) {
-            return;
-        }
         LivingEntity victim = (LivingEntity) (Object) this;
         if (!(victim.level() instanceof ServerLevel level)) {
             return;
         }
         LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
+        CombatApi.INSTANCE.recordDamage(new DamageSnapshot(attacker, victim, source,
+                attacker == null ? ItemStack.EMPTY : attacker.getMainHandItem(),
+                amount, source.getDirectEntity() instanceof Projectile));
+        if (!EnchantmentEventDispatcher.hasCallbacks(BuiltInEvents.POST_HURT)) {
+            return;
+        }
         EnchantmentEventDispatcher.dispatch(BuiltInEvents.POST_HURT,
                 new BuiltInEvents.PostHurtEvent(level, victim, attacker, source, amount, 0.0F, false),
                 victim);

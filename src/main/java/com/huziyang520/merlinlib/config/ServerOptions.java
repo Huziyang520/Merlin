@@ -26,6 +26,10 @@ public final class ServerOptions {
         return ConfigOption.of(ALL, section);
     }
 
+    public static String sectionKey(String section) {
+        return ConfigOption.KEY_PREFIX + section;
+    }
+
     public static Map<String, String> values() {
         return new LinkedHashMap<>(TomlFile.read(ServerConfig.path(), ServerConfig.defaults()).values());
     }

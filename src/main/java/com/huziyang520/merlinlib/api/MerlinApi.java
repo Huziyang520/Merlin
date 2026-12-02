@@ -78,4 +78,28 @@ public final class MerlinApi {
     public static CompatApi compat() {
         return CompatRegistry.INSTANCE;
     }
+
+    public static AdvancementApi advancements() {
+        return AdvancementApi.INSTANCE;
+    }
+
+    public static CooldownApi cooldowns() {
+        return CooldownApi.INSTANCE;
+    }
+
+    public static DropApi drops() {
+        return DropApi.INSTANCE;
+    }
+
+    public static EffectLedger ledger() {
+        return EffectLedger.INSTANCE;
+    }
+
+    public static PlayerDeathApi playerDeath() {
+        return PlayerDeathApi.INSTANCE;
+    }
+
+    public static TradeApi trades() {
+        return TradeApi.INSTANCE;
+    }
 }
