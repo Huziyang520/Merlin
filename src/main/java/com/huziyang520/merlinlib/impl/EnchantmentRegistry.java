@@ -157,7 +157,8 @@ public final class EnchantmentRegistry implements EnchantmentApi {
             this.exclusive = readReferences(draft.exclusiveSet());
             this.supportedReferences = new ArrayList<>(EnchantmentJson.references(draft.supportedItems()));
             this.discoverable = draft.acquisition().discoverable();
-            this.tradeable = draft.acquisition().villagerTrade() && !draft.acquisition().treasureOnly();
+            // 1.20.1 的可交易与宝藏是两个独立标记，允许同时为真（基准的 lightning_rod 就是三者兼具）
+            this.tradeable = draft.acquisition().villagerTrade();
             this.treasureOnly = draft.acquisition().treasureOnly();
             this.curse = draft.acquisition().curse();
         }
