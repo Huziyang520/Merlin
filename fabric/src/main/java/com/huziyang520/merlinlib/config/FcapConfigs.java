@@ -22,6 +22,10 @@ public final class FcapConfigs {
         }
     }
 
+    public static ModConfig.Type sharedType() {
+        return SHARED_TYPE;
+    }
+
     public static void install() {
         ConfigRegistry.INSTANCE.register(Constants.MOD_ID, ModConfig.Type.CLIENT, CLIENT.spec());
         ConfigRegistry.INSTANCE.register(Constants.MOD_ID, SHARED_TYPE, COMMON.spec());
@@ -34,6 +38,14 @@ public final class FcapConfigs {
 
     public static ConfigBackend commonBackend() {
         return COMMON;
+    }
+
+    static boolean clientLoaded() {
+        return CLIENT.spec().isLoaded();
+    }
+
+    static boolean commonLoaded() {
+        return COMMON.spec().isLoaded();
     }
 
     private static void client(FcapSpecBackend spec) {

@@ -36,6 +36,5 @@
   },
   "overwrites": {
     "requireAnnotations": true
-  },
-  "plugin": "com.huziyang520.merlinlib.mixin.MerlinMixinPlugin"
+  }
 }
