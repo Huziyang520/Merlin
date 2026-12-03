@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,6 +40,7 @@ public final class VanillaUi {
     public static final int SLOT_EDGE_DARK = 0xFF373737;
     public static final int SLOT_EDGE_LIGHT = 0xFFFFFFFF;
     public static final int SLOT_BODY = 0xFF8B8B8B;
+    public static final ResourceLocation SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot");
     public static final int SCROLLER_TRACK = 0xFF000000;
     public static final int SCROLLER_HANDLE = 0xFF808080;
 
@@ -68,12 +70,7 @@ public final class VanillaUi {
     }
 
     public static void slot(GuiGraphics graphics, int x, int y) {
-        graphics.fill(x, y, x + 18, y + 18, SLOT_EDGE_DARK);
-        graphics.fill(x + 1, y + 1, x + 17, y + 17, SLOT_BODY);
-        graphics.fill(x + 1, y + 17, x + 18, y + 18, SLOT_EDGE_LIGHT);
-        graphics.fill(x + 17, y + 1, x + 18, y + 18, SLOT_EDGE_LIGHT);
-        graphics.fill(x, y + 17, x + 1, y + 18, SLOT_BODY);
-        graphics.fill(x + 17, y, x + 18, y + 1, SLOT_BODY);
+        graphics.blitSprite(SLOT_SPRITE, x, y, 18, 18);
     }
 
     public static void scroller(GuiGraphics graphics, int x, int y, int height,
