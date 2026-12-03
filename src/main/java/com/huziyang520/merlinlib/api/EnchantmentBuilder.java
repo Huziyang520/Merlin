@@ -19,6 +19,7 @@ public final class EnchantmentBuilder {
     private final ResourceLocation id;
     private boolean enabled = true;
     private String translationKey;
+    private String fallback = "";
     private int weight = 10;
     private int maxLevel = 1;
     private int minCostBase = 1;
@@ -51,7 +52,16 @@ public final class EnchantmentBuilder {
             if (key != null && key.isJsonPrimitive()) {
                 this.translationKey = key.getAsString();
             }
+            JsonElement fallback = description.getAsJsonObject().get("fallback");
+            if (fallback != null && fallback.isJsonPrimitive()) {
+                this.fallback = fallback.getAsString();
+            }
         }
+        return this;
+    }
+
+    public EnchantmentBuilder fallback(String fallback) {
+        this.fallback = fallback == null ? "" : fallback;
         return this;
     }
 
@@ -148,7 +158,8 @@ public final class EnchantmentBuilder {
                 this.exclusiveSet,
                 this.effects,
                 this.acquisition,
-                this.category
+                this.category,
+                this.fallback
         );
     }
 

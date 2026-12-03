@@ -187,7 +187,8 @@ public final class ContentConfigLoader {
                 effects,
                 acquisition,
 
-                null
+                null,
+                fallbackField(object)
         );
 
         if (!enabled) {
@@ -214,6 +215,17 @@ public final class ContentConfigLoader {
             }
         }
         return EnchantmentDraft.defaultTranslationKey(id);
+    }
+
+    private static String fallbackField(JsonObject object) {
+        JsonElement description = object.get("description");
+        if (description != null && description.isJsonObject()) {
+            JsonElement fallback = description.getAsJsonObject().get("fallback");
+            if (fallback != null && fallback.isJsonPrimitive()) {
+                return fallback.getAsString();
+            }
+        }
+        return "";
     }
 
     private static void validateSlots(List<String> slots, String file, String path, ResourceLocation id, List<ContentError> errors) {

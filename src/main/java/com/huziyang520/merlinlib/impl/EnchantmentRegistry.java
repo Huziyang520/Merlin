@@ -150,6 +150,7 @@ public final class EnchantmentRegistry implements EnchantmentApi {
         private final boolean tradeable;
         private final boolean treasureOnly;
         private final boolean curse;
+        private final String fallback;
 
         MerlinEnchantment(EnchantmentDraft draft) {
             super(draft.rarity(), draft.category(), draft.equipmentSlots());
@@ -161,6 +162,7 @@ public final class EnchantmentRegistry implements EnchantmentApi {
             this.tradeable = draft.acquisition().villagerTrade();
             this.treasureOnly = draft.acquisition().treasureOnly();
             this.curse = draft.acquisition().curse();
+            this.fallback = draft.fallback();
         }
 
         public EnchantmentDraft draft() {
@@ -170,6 +172,20 @@ public final class EnchantmentRegistry implements EnchantmentApi {
         @Override
         public String getDescriptionId() {
             return this.draft.translationKey();
+        }
+
+        @Override
+        public net.minecraft.network.chat.Component getFullname(int level) {
+            net.minecraft.network.chat.MutableComponent name = this.fallback.isEmpty()
+                    ? net.minecraft.network.chat.Component.translatable(this.getDescriptionId())
+                    : net.minecraft.network.chat.Component.translatableWithFallback(this.getDescriptionId(),
+                            this.fallback);
+            name.withStyle(this.isCurse() ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.GRAY);
+            if (level != 1 || this.getMaxLevel() != 1) {
+                name.append(net.minecraft.network.chat.CommonComponents.SPACE)
+                        .append(net.minecraft.network.chat.Component.translatable("enchantment.level." + level));
+            }
+            return name;
         }
 
         @Override

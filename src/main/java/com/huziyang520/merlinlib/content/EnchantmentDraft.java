@@ -29,7 +29,8 @@ public record EnchantmentDraft(
         JsonElement exclusiveSet,
         JsonObject effects,
         Acquisition acquisition,
-        EnchantmentCategory category
+        EnchantmentCategory category,
+        String fallback
 ) {
     public EnchantmentDraft {
         Objects.requireNonNull(id, "id");
@@ -37,6 +38,7 @@ public record EnchantmentDraft(
         slots = List.copyOf(slots);
         effects = effects == null ? new JsonObject() : effects;
         acquisition = acquisition == null ? Acquisition.DEFAULT : acquisition;
+        fallback = fallback == null ? "" : fallback;
         translationKey = translationKey == null || translationKey.isBlank()
                 ? defaultTranslationKey(id) : translationKey;
 
@@ -62,7 +64,8 @@ public record EnchantmentDraft(
                 null,
                 new JsonObject(),
                 Acquisition.DEFAULT,
-                null
+                null,
+                ""
         );
     }
 
@@ -70,14 +73,14 @@ public record EnchantmentDraft(
         return new EnchantmentDraft(this.id, newSource, this.enabled, this.translationKey, this.weight, this.maxLevel,
                 this.minCostBase, this.minCostPerLevel, this.maxCostBase, this.maxCostPerLevel, this.anvilCost,
                 this.slots, this.supportedItems, this.primaryItems, this.exclusiveSet, this.effects, this.acquisition,
-                this.category);
+                this.category, this.fallback);
     }
 
     public EnchantmentDraft withAcquisition(Acquisition newAcquisition) {
         return new EnchantmentDraft(this.id, this.source, this.enabled, this.translationKey, this.weight, this.maxLevel,
                 this.minCostBase, this.minCostPerLevel, this.maxCostBase, this.maxCostPerLevel, this.anvilCost,
                 this.slots, this.supportedItems, this.primaryItems, this.exclusiveSet, this.effects, newAcquisition,
-                this.category);
+                this.category, this.fallback);
     }
 
     public EquipmentSlot[] equipmentSlots() {
