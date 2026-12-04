@@ -1,0 +1,42 @@
+# Forge 1.20.1 mod metadata.
+#
+# This file is META-INF/mods.toml, the loader's own name for it. Dependencies say `mandatory`,
+# the icon is `logoFile`, and the mixin configuration is announced in the jar manifest rather
+# than here, because Forge 1.20.1's ModFileParser knows no `[[mixins]]` key.
+modLoader="javafml"
+loaderVersion="${forge_loader_version_range}"
+license="${license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${version}"
+displayName="${mod_name}"
+authors="${mod_author}"
+credits="${credits}"
+description="${description}"
+logoFile="${mod_id}.png"
+displayURL="https://github.com/Huziyang520/Merlin"
+issueTrackerURL="https://github.com/Huziyang520/Merlin/issues"
+
+[[dependencies.${mod_id}]]
+    modId="forge"
+    mandatory=true
+    versionRange="${forge_loader_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    # Optional: with it installed the mods list draws the configuration screen with Jupiter; without it the
+    # switches stay in the toml files and the commands still read and write them.
+    modId="jupiter"
+    mandatory=false
+    versionRange="[2.3.7,)"
+    ordering="NONE"
+    side="CLIENT"

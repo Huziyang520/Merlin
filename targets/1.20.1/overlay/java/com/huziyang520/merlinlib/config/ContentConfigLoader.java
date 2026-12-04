@@ -1,0 +1,513 @@
+// Reads config/MerlinLib/*.json into immutable enchantment drafts.
+
+package com.huziyang520.merlinlib.config;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.huziyang520.merlinlib.Constants;
+import com.huziyang520.merlinlib.content.Acquisition;
+import com.huziyang520.merlinlib.content.ContentError;
+import com.huziyang520.merlinlib.content.ContentSource;
+import com.huziyang520.merlinlib.content.EnchantmentDraft;
+import com.huziyang520.merlinlib.content.EnchantmentJson;
+import com.huziyang520.merlinlib.effect.EffectOverrides;
+import com.huziyang520.merlinlib.impl.IdValidator;
+import com.huziyang520.merlinlib.util.MerlinColor;
+import net.minecraft.resources.ResourceLocation;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+public final class ContentConfigLoader {
+    private ContentConfigLoader() {
+    }
+
+    public static ContentSnapshot load(Collection<EnchantmentDraft> apiEntries, Set<ResourceLocation> disabledByApi) {
+        List<ContentError> errors = new ArrayList<>();
+        Map<ResourceLocation, EnchantmentDraft> fromConfig = new LinkedHashMap<>();
+        Set<ResourceLocation> disabled = new LinkedHashSet<>(disabledByApi);
+        ensureDirectory();
+        Map<ResourceLocation, EffectOverrides.Entry> effectOverrides = new LinkedHashMap<>();
+        for (Path file : ConfigDirectory.jsonFiles()) {
+            String name = file.getFileName().toString();
+            if (RESERVED_FILES.contains(name)) {
+                continue;
+            }
+            if (EFFECTS_FILE.equals(name)) {
+                readEffectOverrides(file, effectOverrides, errors);
+            } else {
+                readFile(file, fromConfig, disabled, errors);
+            }
+        }
+
+        Map<ResourceLocation, EnchantmentDraft> effective = new LinkedHashMap<>();
+        for (EnchantmentDraft draft : apiEntries) {
+            effective.put(draft.id(), draft);
+        }
+        for (Map.Entry<ResourceLocation, EnchantmentDraft> entry : fromConfig.entrySet()) {
+            ResourceLocation id = entry.getKey();
+            EnchantmentDraft draft = entry.getValue();
+            EnchantmentDraft existing = effective.get(id);
+            if (existing != null && existing.source().overrides(draft.source())) {
+                Constants.LOG.warn(
+                        "[MerlinLib] {} is declared by the {} and also by a config file; keeping the {} one",
+                        id, existing.source().displayName(), existing.source().displayName()
+                );
+                continue;
+            }
+            if (existing != null) {
+                Constants.LOG.info("[MerlinLib] config file overrides the {} declaration of {}", existing.source().displayName(), id);
+            }
+            effective.put(id, draft);
+        }
+
+        for (ResourceLocation id : disabled) {
+            EnchantmentDraft removed = effective.remove(id);
+            if (removed != null) {
+                Constants.LOG.info("[MerlinLib] {} is disabled, it will not exist in game", id);
+            }
+        }
+
+        return new ContentSnapshot(effective, List.copyOf(disabled), effectOverrides, errors);
+    }
+
+    private static void readFile(Path file, Map<ResourceLocation, EnchantmentDraft> into, Set<ResourceLocation> disabled, List<ContentError> errors) {
+        String fileName = file.getFileName().toString();
+        String text;
+        try {
+            text = Files.readString(file, StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            errors.add(new ContentError(fileName, "<root>", "-", "a readable UTF-8 text file", exception.getMessage()));
+            return;
+        }
+
+        JsonElement root;
+        try {
+            root = JsonParser.parseString(text);
+        } catch (RuntimeException exception) {
+            errors.add(new ContentError(fileName, "<root>", "-", "valid json", exception.getMessage()));
+            return;
+        }
+
+        List<JsonElement> entries = new ArrayList<>();
+        if (root.isJsonArray()) {
+            root.getAsJsonArray().forEach(entries::add);
+        } else if (root.isJsonObject()) {
+            JsonObject object = root.getAsJsonObject();
+            if (object.has("enchantments")) {
+                JsonElement list = object.get("enchantments");
+                if (list.isJsonArray()) {
+                    list.getAsJsonArray().forEach(entries::add);
+                } else {
+                    errors.add(new ContentError(fileName, "enchantments", "-", "an array", "found " + describe(list)));
+                    return;
+                }
+            } else {
+                entries.add(object);
+            }
+        } else {
+            errors.add(new ContentError(fileName, "<root>", "-", "an object or an array", "found " + describe(root)));
+            return;
+        }
+
+        int index = -1;
+        for (JsonElement element : entries) {
+            index++;
+            String path = "enchantments[" + index + "]";
+            if (!element.isJsonObject()) {
+                errors.add(new ContentError(fileName, path, "-", "an object", "found " + describe(element)));
+                continue;
+            }
+            readEntry(fileName, path, element.getAsJsonObject(), into, disabled, errors);
+        }
+    }
+
+    private static void readEntry(String file, String path, JsonObject object, Map<ResourceLocation, EnchantmentDraft> into,
+                                  Set<ResourceLocation> disabled, List<ContentError> errors) {
+        JsonElement idElement = object.get("id");
+        if (idElement == null || !idElement.isJsonPrimitive()) {
+            errors.add(new ContentError(file, path + ".id", "-", "a string id, e.g. \"unbreakable\"", "missing"));
+            return;
+        }
+        String rawId = idElement.getAsString();
+        Optional<String> idProblem = IdValidator.describeProblem(rawId);
+        if (idProblem.isPresent()) {
+            errors.add(new ContentError(file, path + ".id", rawId, "a legal identifier", idProblem.get()));
+            return;
+        }
+        ResourceLocation id = IdValidator.parse(rawId).orElseThrow();
+        boolean enabled = boolField(object, "enabled", true, file, path, id.toString(), errors);
+        String translationKey = translationKeyField(object, id);
+        int weight = intField(object, "weight", 10, 1, 1024, file, path, id, errors);
+        int maxLevel = intField(object, "max_level", 1, 1, 255, file, path, id, errors);
+        int anvilCost = intField(object, "anvil_cost", 1, 0, Integer.MAX_VALUE, file, path, id, errors);
+        int[] minCost = costField(object, "min_cost", 1, 11, file, path, id, errors);
+        int[] maxCost = costField(object, "max_cost", 21, 11, file, path, id, errors);
+        List<String> slots = stringList(object, "slots", List.of("any"), file, path, id, errors);
+        validateSlots(slots, file, path, id, errors);
+        JsonElement supportedItems = elementOrDefault(object, "supported_items", EnchantmentJson.tag("minecraft:enchantable/durability"));
+        JsonElement primaryItems = object.has("primary_items") ? object.get("primary_items") : null;
+        JsonElement exclusiveSet = object.has("exclusive_set") ? object.get("exclusive_set") : null;
+        JsonObject effects = objectField(object, "effects", file, path, id, errors);
+        Acquisition acquisition = acquisitionField(object, file, path, id, errors);
+
+        if (effects.size() > 0) {
+            Constants.LOG.warn("[MerlinLib] {} declares {} numeric effect(s); 1.20.1 has no data driven enchantment "
+                            + "effects, so they are recorded but not applied. Give the enchantment its behaviour through "
+                            + "MerlinApi.events() instead.", id, effects.size());
+        }
+
+        EnchantmentDraft draft = new EnchantmentDraft(
+                id,
+                ContentSource.CONFIG,
+                enabled,
+                translationKey,
+                weight,
+                maxLevel,
+                minCost[0],
+                minCost[1],
+                maxCost[0],
+                maxCost[1],
+                anvilCost,
+                slots,
+                supportedItems,
+                primaryItems,
+                exclusiveSet,
+                effects,
+                acquisition,
+
+                null,
+                fallbackField(object)
+        );
+
+        if (!enabled) {
+            disabled.add(id);
+            return;
+        }
+
+        EnchantmentDraft previous = into.put(id, draft);
+        if (previous != null) {
+            Constants.LOG.warn("[MerlinLib] {} is declared twice in the config directory, the later file wins", id);
+        }
+    }
+
+    private static String translationKeyField(JsonObject object, ResourceLocation id) {
+        JsonElement key = object.get("translation_key");
+        if (key != null && key.isJsonPrimitive()) {
+            return key.getAsString();
+        }
+        JsonElement description = object.get("description");
+        if (description != null && description.isJsonObject()) {
+            JsonElement translate = description.getAsJsonObject().get("translate");
+            if (translate != null && translate.isJsonPrimitive()) {
+                return translate.getAsString();
+            }
+        }
+        return EnchantmentDraft.defaultTranslationKey(id);
+    }
+
+    private static String fallbackField(JsonObject object) {
+        JsonElement description = object.get("description");
+        if (description != null && description.isJsonObject()) {
+            JsonElement fallback = description.getAsJsonObject().get("fallback");
+            if (fallback != null && fallback.isJsonPrimitive()) {
+                return fallback.getAsString();
+            }
+        }
+        return "";
+    }
+
+    private static void validateSlots(List<String> slots, String file, String path, ResourceLocation id, List<ContentError> errors) {
+        for (String slot : slots) {
+            String value = slot == null ? "" : slot.trim().toLowerCase(java.util.Locale.ROOT);
+            boolean known = switch (value) {
+                case "any", "hand", "armor", "body", "mainhand", "main_hand", "offhand", "off_hand",
+                     "head", "helmet", "chest", "chestplate", "legs", "leggings", "feet", "boots" -> true;
+                default -> false;
+            };
+            if (!known) {
+                errors.add(new ContentError(file, path + ".slots", id.toString(),
+                        "one of any, mainhand, offhand, head, chest, legs, feet",
+                        "found '" + slot + "', which this version has no slot for"));
+            }
+        }
+    }
+
+    private static int intField(JsonObject object, String key, int fallback, int min, int max, String file, String path,
+                                ResourceLocation id, List<ContentError> errors) {
+        JsonElement element = object.get(key);
+        if (element == null) {
+            return fallback;
+        }
+        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
+            errors.add(new ContentError(file, path + "." + key, id.toString(), "an integer in [" + min + ", " + max + "]", "found " + describe(element)));
+            return fallback;
+        }
+        int value = element.getAsInt();
+        if (value < min || value > max) {
+            errors.add(new ContentError(file, path + "." + key, id.toString(), "an integer in [" + min + ", " + max + "]", "found " + value));
+            return fallback;
+        }
+        return value;
+    }
+
+    private static boolean boolField(JsonObject object, String key, boolean fallback, String file, String path,
+                                     String id, List<ContentError> errors) {
+        JsonElement element = object.get(key);
+        if (element == null) {
+            return fallback;
+        }
+        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isBoolean()) {
+            errors.add(new ContentError(file, path + "." + key, id, "true or false", "found " + describe(element)));
+            return fallback;
+        }
+        return element.getAsBoolean();
+    }
+
+    private static int[] costField(JsonObject object, String key, int base, int perLevel, String file, String path,
+                                   ResourceLocation id, List<ContentError> errors) {
+        JsonElement element = object.get(key);
+        if (element == null) {
+            return new int[] { base, perLevel };
+        }
+        if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
+            return new int[] { element.getAsInt(), 0 };
+        }
+        if (!element.isJsonObject()) {
+            errors.add(new ContentError(file, path + "." + key, id.toString(), "an integer or {base, per_level_above_first}",
+                    "found " + describe(element)));
+            return new int[] { base, perLevel };
+        }
+        JsonObject cost = element.getAsJsonObject();
+        int resolvedBase = intField(cost, "base", base, 0, Integer.MAX_VALUE, file, path + "." + key, id, errors);
+        int resolvedPerLevel = intField(cost, "per_level_above_first", 0, 0, Integer.MAX_VALUE, file, path + "." + key, id, errors);
+        return new int[] { resolvedBase, resolvedPerLevel };
+    }
+
+    private static List<String> stringList(JsonObject object, String key, List<String> fallback, String file, String path,
+                                           ResourceLocation id, List<ContentError> errors) {
+        JsonElement element = object.get(key);
+        if (element == null) {
+            return fallback;
+        }
+        if (element.isJsonPrimitive()) {
+            return List.of(element.getAsString());
+        }
+        if (!element.isJsonArray()) {
+            errors.add(new ContentError(file, path + "." + key, id.toString(), "a string or an array of strings", "found " + describe(element)));
+            return fallback;
+        }
+        List<String> values = new ArrayList<>();
+        for (JsonElement item : element.getAsJsonArray()) {
+            if (!item.isJsonPrimitive()) {
+                errors.add(new ContentError(file, path + "." + key, id.toString(), "an array of strings", "found " + describe(item)));
+                continue;
+            }
+            values.add(item.getAsString());
+        }
+        return values.isEmpty() ? fallback : values;
+    }
+
+    private static JsonObject objectField(JsonObject object, String key, String file, String path, ResourceLocation id,
+                                          List<ContentError> errors) {
+        JsonElement element = object.get(key);
+        if (element == null) {
+            return new JsonObject();
+        }
+        if (!element.isJsonObject()) {
+            errors.add(new ContentError(file, path + "." + key, id.toString(), "an object", "found " + describe(element)));
+            return new JsonObject();
+        }
+        return element.getAsJsonObject();
+    }
+
+    private static Acquisition acquisitionField(JsonObject object, String file, String path, ResourceLocation id,
+                                                List<ContentError> errors) {
+        JsonElement element = object.get("acquisition");
+        if (element == null) {
+            return Acquisition.DEFAULT;
+        }
+        if (!element.isJsonObject()) {
+            errors.add(new ContentError(file, path + ".acquisition", id.toString(), "an object", "found " + describe(element)));
+            return Acquisition.DEFAULT;
+        }
+        JsonObject acquisition = element.getAsJsonObject();
+        Acquisition defaults = Acquisition.DEFAULT;
+        String base = path + ".acquisition";
+        return new Acquisition(
+                boolField(acquisition, "enchanting_table", defaults.enchantingTable(), file, base, id.toString(), errors),
+                boolField(acquisition, "villager_trade", defaults.villagerTrade(), file, base, id.toString(), errors),
+                boolField(acquisition, "fishing", defaults.fishing(), file, base, id.toString(), errors),
+                boolField(acquisition, "loot_chest", defaults.lootChest(), file, base, id.toString(), errors),
+                boolField(acquisition, "treasure_only", defaults.treasureOnly(), file, base, id.toString(), errors),
+                boolField(acquisition, "curse", defaults.curse(), file, base, id.toString(), errors)
+        );
+    }
+
+    private static JsonElement elementOrDefault(JsonObject object, String key, JsonElement fallback) {
+        JsonElement element = object.get(key);
+        return element == null || element.isJsonNull() ? fallback : element;
+    }
+
+    private static String describe(JsonElement element) {
+        if (element == null) {
+            return "nothing";
+        }
+        if (element.isJsonNull()) {
+            return "null";
+        }
+        if (element.isJsonArray()) {
+            return "an array";
+        }
+        if (element.isJsonObject()) {
+            return "an object";
+        }
+        return "'" + element.getAsString() + "'";
+    }
+
+    public static void ensureDirectory() {
+        Path root = ConfigDirectory.root();
+        try {
+            Files.createDirectories(root);
+            Path sample = root.resolve("enchantments.json");
+            if (!Files.exists(sample)) {
+                Files.writeString(sample, SAMPLE_ENCHANTMENTS, StandardCharsets.UTF_8);
+            }
+            Path effects = root.resolve(EFFECTS_FILE);
+            if (!Files.exists(effects)) {
+                Files.writeString(effects, SAMPLE_EFFECTS, StandardCharsets.UTF_8);
+            }
+        } catch (IOException exception) {
+            Constants.LOG.error("Could not create the MerlinLib config directory at {}", root, exception);
+        }
+    }
+
+    public static final String EFFECTS_FILE = "effects.json";
+    private static final Set<String> RESERVED_FILES = Set.of("macros.json");
+
+    private static void readEffectOverrides(Path file, Map<ResourceLocation, EffectOverrides.Entry> into, List<ContentError> errors) {
+        String fileName = file.getFileName().toString();
+        String text;
+        try {
+            text = Files.readString(file, StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            errors.add(new ContentError(fileName, "<root>", "-", "a readable UTF-8 text file", exception.getMessage()));
+            return;
+        }
+
+        JsonElement root;
+        try {
+            root = JsonParser.parseString(text);
+        } catch (RuntimeException exception) {
+            errors.add(new ContentError(fileName, "<root>", "-", "valid json", exception.getMessage()));
+            return;
+        }
+
+        JsonArray entries = null;
+        if (root.isJsonArray()) {
+            entries = root.getAsJsonArray();
+        } else if (root.isJsonObject() && root.getAsJsonObject().get("effects") instanceof JsonArray array) {
+            entries = array;
+        }
+        if (entries == null) {
+            errors.add(new ContentError(fileName, "<root>", "-", "an array or {\"effects\": [...]}", "found " + describe(root)));
+            return;
+        }
+
+        int index = -1;
+        for (JsonElement element : entries) {
+            index++;
+            String path = "effects[" + index + "]";
+            if (!element.isJsonObject()) {
+                errors.add(new ContentError(fileName, path, "-", "an object", "found " + describe(element)));
+                continue;
+            }
+            JsonObject object = element.getAsJsonObject();
+            JsonElement idElement = object.get("id");
+            if (idElement == null || !idElement.isJsonPrimitive()) {
+                errors.add(new ContentError(fileName, path + ".id", "-", "a string effect id such as \"minecraft:speed\"", "missing"));
+                continue;
+            }
+            Optional<ResourceLocation> parsed = IdValidator.parse(idElement.getAsString());
+            if (parsed.isEmpty()) {
+                errors.add(new ContentError(fileName, path + ".id", idElement.getAsString(), "a legal identifier", "not a well formed id"));
+                continue;
+            }
+            ResourceLocation id = parsed.get();
+            boolean enabled = boolField(object, "enabled", true, fileName, path, id.toString(), errors);
+            Optional<Integer> color = Optional.empty();
+            JsonElement colorElement = object.get("color");
+            if (colorElement != null) {
+                if (colorElement.isJsonPrimitive() && colorElement.getAsJsonPrimitive().isNumber()) {
+                    color = Optional.of(MerlinColor.rgb(colorElement.getAsInt()));
+                } else if (colorElement.isJsonPrimitive()) {
+                    Optional<Integer> parsedColor = MerlinColor.parse(colorElement.getAsString());
+                    if (parsedColor.isEmpty()) {
+                        errors.add(new ContentError(fileName, path + ".color", id.toString(),
+                                "a colour such as \"#RRGGBB\", \"0xRRGGBB\" or a palette name", "found '" + colorElement.getAsString() + "'"));
+                    }
+                    color = parsedColor;
+                } else {
+                    errors.add(new ContentError(fileName, path + ".color", id.toString(), "a colour string", "found " + describe(colorElement)));
+                }
+            }
+            into.put(id, new EffectOverrides.Entry(color, enabled));
+        }
+    }
+
+    private static final String SAMPLE_EFFECTS =
+            "{\n"
+            + "  \"_comment\": \"MerlinLib effect overrides. Effects are registered in code by mods; this file can only recolour or disable them.\",\n"
+            + "  \"_comment_color\": \"color accepts \\\"#RRGGBB\\\", \\\"0xRRGGBB\\\", a decimal number or a palette name such as \\\"cyan\\\".\",\n"
+            + "  \"effects\": [\n"
+            + "    {\n"
+            + "      \"id\": \"minecraft:slowness\",\n"
+            + "      \"enabled\": true,\n"
+            + "      \"color\": \"0x5A6ACF\"\n"
+            + "    }\n"
+            + "  ]\n"
+            + "}\n";
+
+    private static final String SAMPLE_ENCHANTMENTS =
+            "{\n"
+            + "  \"_comment\": \"MerlinLib enchantment definitions. Delete or rename this file to start from scratch.\",\n"
+            + "  \"_comment_id\": \"id may be written with or without a namespace, 'unbreakable' means 'merlinlib:unbreakable'.\",\n"
+            + "  \"_comment_reload\": \"1.20.1 registers enchantments while the game starts, so changes apply after a restart.\",\n"
+            + "  \"_comment_effects\": \"The 'effects' block is the 1.20.5+ format and is not applied on 1.20.1; behaviour comes from MerlinApi.events().\",\n"
+            + "  \"enchantments\": [\n"
+            + "    {\n"
+            + "      \"id\": \"example_frostbite\",\n"
+            + "      \"enabled\": false,\n"
+            + "      \"translation_key\": \"enchantment.merlinlib.example_frostbite\",\n"
+            + "      \"weight\": 5,\n"
+            + "      \"max_level\": 3,\n"
+            + "      \"min_cost\": { \"base\": 10, \"per_level_above_first\": 9 },\n"
+            + "      \"max_cost\": { \"base\": 40, \"per_level_above_first\": 9 },\n"
+            + "      \"anvil_cost\": 2,\n"
+            + "      \"slots\": [\"mainhand\"],\n"
+            + "      \"supported_items\": \"#minecraft:enchantable/weapon\",\n"
+            + "      \"primary_items\": \"#minecraft:enchantable/melee_weapon\",\n"
+            + "      \"exclusive_set\": [\"minecraft:sharpness\", \"minecraft:smite\"],\n"
+            + "      \"acquisition\": {\n"
+            + "        \"enchanting_table\": true,\n"
+            + "        \"villager_trade\": true,\n"
+            + "        \"fishing\": false,\n"
+            + "        \"loot_chest\": true,\n"
+            + "        \"treasure_only\": false,\n"
+            + "        \"curse\": false\n"
+            + "      }\n"
+            + "    }\n"
+            + "  ]\n"
+            + "}\n";
+}
