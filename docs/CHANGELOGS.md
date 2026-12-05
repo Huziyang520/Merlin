@@ -1,3 +1,13 @@
+### 1.4.0 (2026-12-05)
+
+- Shipped for 1.20.1 (Forge), 1.21.1 (NeoForge), 26.1 - 26.2 (NeoForge, Fabric) and 26.3 (NeoForge, Fabric).
+- New public APIs for dependants: advancement registration with custom triggers, combat helpers (arrow-shot and knockback utilities), player-death and drop-capture hooks, cooldown and effect-record helpers, trade registration, and pinyin text matching.
+- Damage-modifying enchantments now work on NeoForge: the damage is applied through the loader's damage container instead of the ignored call argument.
+- The library no longer registers a join notice of its own; mods keep their own notices and the notice screen can still switch them.
+- The config backend is adopted only once the config port has loaded, so edited values take effect on the next launch.
+- The 1.21.1 settings screen draws the vanilla container slot sprite again, and every target jar ships the LICENSE file.
+- The 26.1 - 26.2, 1.21.1 and 1.20.1 lines are brought up to the 26.3 baseline.
+
 ### 1.3.1 (2026-11-21)
 
 - Shipped for 1.20.1 (Forge), 26.1 - 26.2 (NeoForge, Fabric) and 26.3 (NeoForge, Fabric).
