@@ -1,3 +1,9 @@
+### 1.4.1 (2026-12-07)
+
+- Shipped for 26.1 - 26.2 (NeoForge, Fabric); the 1.20.1, 1.21.1 and 26.3 lines are unchanged.
+- The library starts on 26.2 again: Minecraft moved the advancement trigger and predicate classes into new packages, and the custom criterion trigger was linked against the old names, which made 26.2 fail during startup.
+- The trigger, its registration and the award calls now go through one facade that picks the implementation matching the running game, so advancements that use the library's criterion keep working across the whole 26.1 - 26.2 range.
+
 ### 1.4.0 (2026-12-05)
 
 - Shipped for 1.20.1 (Forge), 1.21.1 (NeoForge), 26.1 - 26.2 (NeoForge, Fabric) and 26.3 (NeoForge, Fabric).
