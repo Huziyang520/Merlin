@@ -193,23 +193,6 @@ MerlinApi.ai().register(new AiHook() {
   a piglin brute.
 - Nothing is scanned unless a mod registered a hook, and nothing runs on the client.
 
-### Interface animation
-
-The curves and the intro are a public API. MerlinLib itself does not animate its own window with them —
-the configuration screen belongs to the loader — so a mod that wants the same feel drives them itself:
-
-```java
-ScreenIntro intro = UiAnimation.intro();          // SCALE_POP unless the mod asks for another kind
-```
-
-- `Easing` is five curves as plain `double` functions, with no Minecraft types in the signature.
-- `ScreenIntro` is one opening animation - `SCALE_POP`, `SLIDE_UP`, `SLIDE_SIDE` or `FADE` - with
-  its progress, scale and offset for a given age.
-- `UiAnimation` hands out those values; nothing in it reads a configuration file, so a mod keeps its own
-  switch instead of inheriting one.
-
-Nothing here touches another mod's screens.
-
 ### Colours, counters and lookups
 
 ```java
@@ -371,19 +354,6 @@ MerlinApi.lifecycle().onServerStarted(server -> MyEnchantments.bind(server));
 **Brain 生物同样覆盖**：猪灵族不把敌意写进 `Mob#target`，而是写进 Brain 的记忆，库挂钩了决定它的两处
 （记录愤怒、选择攻击目标），所以同一条规则对僵尸、猪灵与猪灵蛮兵表现一致。没有任何模组登记挂钩时
 整条路径直接短路；客户端侧完全不跑。
-
-### 界面动画
-
-曲线与入场动画是公开 API。MerlinLib 自己不用它们给窗口做动画——配置界面归加载器——
-想要同样手感的模组自己驱动：
-
-```java
-ScreenIntro intro = UiAnimation.intro();          // 默认 SCALE_POP，需要别的种类就自己指定
-```
-
-- `Easing` 是五条缓动（纯 double 函数，签名里没有 Minecraft 类型）；
-- `ScreenIntro` 是一个入场动画——`SCALE_POP`、`SLIDE_UP`、`SLIDE_SIDE` 或 `FADE`——给出某个时长下的进度、缩放与偏移；
-- `UiAnimation` 只负责取值，不读任何配置文件，所以模组用自己开关，不继承别人的。
 
 ### 彩色文本
 
