@@ -35,8 +35,6 @@ ext.sharedJavaFromCommon = [
         'com/huziyang520/merlinlib/platform/services/IModNameBridge.java',
         'com/huziyang520/merlinlib/platform/services/IPlatformHelper.java',
         'com/huziyang520/merlinlib/tools/ParticleDiagnostics.java',
-        'com/huziyang520/merlinlib/ui/anim/Easing.java',
-        'com/huziyang520/merlinlib/ui/anim/ScreenIntro.java',
 ]
 
 ext.sharedResourcesFromCommon = [

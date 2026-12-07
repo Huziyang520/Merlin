@@ -165,7 +165,6 @@ def overlaidJava = [
         'com/huziyang520/merlinlib/tools/ui/vanilla/ScrollArea.java',
         'com/huziyang520/merlinlib/tools/ui/vanilla/VanillaScreen.java',
         'com/huziyang520/merlinlib/tools/ui/vanilla/VanillaUi.java',
-        'com/huziyang520/merlinlib/ui/anim/UiAnimation.java',
         'com/huziyang520/merlinlib/util/SmeltingLookup.java',
 ]
 
