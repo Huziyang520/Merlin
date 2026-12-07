@@ -2,7 +2,7 @@
 
 package com.huziyang520.merlinlib.api;
 
-import com.huziyang520.merlinlib.advancement.CustomTrigger;
+import com.huziyang520.merlinlib.advancement.TriggerFacade;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.core.Holder;
@@ -24,13 +24,13 @@ public final class AdvancementApi {
 
     public static void trigger(ServerPlayer player, Identifier condition) {
         if (player != null && condition != null) {
-            CustomTrigger.INSTANCE.trigger(player, condition);
+            TriggerFacade.trigger(player, condition);
         }
     }
 
     public static void trigger(ServerPlayer player, Identifier condition, int value) {
         if (player != null && condition != null) {
-            CustomTrigger.INSTANCE.trigger(player, condition, value);
+            TriggerFacade.trigger(player, condition, value);
         }
     }
 

@@ -46,6 +46,9 @@ tasks.withType(Javadoc).configureEach {
 }
 
 tasks.withType(Jar).configureEach {
+    // overlay/java carries javac-only stubs for the 26.2 package layout (see the trigger facade);
+    // they exist so the range jar compiles against 26.1.2 and must never ship inside it.
+    exclude 'net/minecraft/**'
     from(rootProject.file('LICENSE')) {
         rename { "${it}_${mod_name}" }
     }

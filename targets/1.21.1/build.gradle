@@ -170,7 +170,11 @@ def overlaidJava = [
 
 // 目前没有丢弃任何基准文件：26.3 的公开能力栈全部按 1.21.1 适配后保留在本目标里。
 // 需要丢弃时在这里写相对 java/ 的路径，并在条目上方写明为什么 1.21.1 无法适配。
-def droppedJava = []
+def droppedJava = [
+        // The trigger facade is 26.x-only: the 1.21.1 line keeps its own AdvancementApi and calls
+        // the criterion trigger directly, and Identifier does not exist here.
+        'com/huziyang520/merlinlib/advancement/TriggerFacade.java',
+]
 
 def sharedJava = layout.buildDirectory.dir('shared/java')
 def sharedResources = layout.buildDirectory.dir('shared/resources')

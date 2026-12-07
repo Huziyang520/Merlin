@@ -2,7 +2,7 @@
 
 package com.huziyang520.merlinlib;
 
-import com.huziyang520.merlinlib.advancement.CustomTrigger;
+import com.huziyang520.merlinlib.advancement.TriggerFacade;
 import com.huziyang520.merlinlib.config.ConfigManager;
 import com.huziyang520.merlinlib.config.NoticeSettings;
 import com.huziyang520.merlinlib.content.BuiltInContent;
@@ -14,7 +14,6 @@ import com.huziyang520.merlinlib.loot.LootInjector;
 import com.huziyang520.merlinlib.notice.NoticeManager;
 import com.mojang.serialization.Lifecycle;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import com.huziyang520.merlinlib.platform.Services;
@@ -42,8 +41,7 @@ public class MerlinLib {
         );
         Services.PACK.bootstrap(loaderContext);
         Services.REGISTRATIONS.bootstrap(loaderContext);
-        Services.REGISTRATIONS.register(net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES,
-                Identifier.fromNamespaceAndPath("merlinlib", "custom"), () -> CustomTrigger.INSTANCE);
+        TriggerFacade.register();
         Services.LIFECYCLE.bootstrap(loaderContext);
         Services.LOOT.bootstrap(loaderContext);
         LootInjector.install();
