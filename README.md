@@ -10,7 +10,7 @@
 
 ## English
 
-A library mod for mod authors: three registration lines — enchantments, effects and potions — plus the parts a content mod ends up needing anyway: enchantment events, loot injection, join notices, a server lifecycle and mob behaviour hooks.
+A library mod for mod authors: three registration lines — enchantments, effects and potions — plus the parts a content mod ends up needing anyway: enchantment events and evolution, loot and drops, join notices, a server lifecycle, mob behaviour hooks, combat records, trades, advancements, and text and particle helpers.
 
 ### ✨ What you get
 
@@ -18,24 +18,29 @@ Everything is reached through one entry point, `com.huziyang520.merlinlib.api.Me
 
 | Capability | What it is for |
 |---|---|
-| Enchantments | Register one from code, or describe it in `config/MerlinLib/*.json` and let the library register it. |
+| Enchantments | Register one from code, or describe it in `config/MerlinLib/*.json` and let the library register it at startup. |
 | Effects | Register a mob effect; recolour or disable an existing one from the config. |
 | Potions | Register potions, including the normal / long / strong variants of one effect. |
-| Enchantment events | Eight event types with the equipment scan done for you, matched by enchantment id. |
-| Loot injection | Put enchanted books or items into vanilla chests and mob drops. |
+| Enchantment events | Eight built-in types, the equipment scan done for you, matched by enchantment id. |
+| Evolution | Rules that upgrade an enchantment, transmute it into another, or fail. |
+| Loot and drops | Put enchanted books or items into vanilla loot tables and mob drops; place a stack at a death or a block. |
 | Join notices | A chat message shown when a player arrives, with the per-mod switch handled for you. |
 | Server lifecycle | Starting / started / stopping and player join, the two start moments kept distinct. |
 | Mob behaviour hooks | Veto a mob's target or make it keep its distance — ordinary mobs and brain mobs such as the piglin family. |
-| Interface animation | Opening curves and an intro a mod can drive its own screens with. |
-| Colours and helpers | Colour parsing and gradients, grant counters, smelting lookups. |
+| Combat records | The last damage a mob took, the kill that landed and the vanilla damage cooldown — readable and clearable. |
+| Cooldowns | Per-entity, per-name tick budgets, so a feature can rate-limit itself without its own map. |
+| Trades and advancements | Villager trades by profession and level; a custom advancement trigger and progress by criterion. |
+| Text | Rainbow and gradient names, plus a filter matcher that falls back to substring when pinyin support is absent. |
+| Particles | Named particle profiles sent from the server, with a per-client draw ceiling. |
+| Compatibility and helpers | Probe for other mods and resolve items by candidate id, each degrading to absent; colour parsing, counters and smelting lookups. |
 
 ### 📥 Install
 
-Add the jar as a dependency and call `MerlinApi`. It must be present on both sides: the library is client side too — its configuration screen and the join notice page ship in the same file — so a mod that only wants the registration API still installs one jar.
+Add the jar as a dependency and call `MerlinApi`. It must be present on both sides: the client switches, the configuration screen and the join notice page ship in the same file, so a mod that only wants the registration API still installs one jar.
 
 ### ⚙️ Configuration
 
-Content is described in `config/MerlinLib/*.json` and registered at startup; the client switches live in `config/MerlinLib/client.toml`. The configuration screen opens from the mod list and applies on save.
+Content is described in `config/MerlinLib/*.json` and registered at startup. The switches live in the loader's own config file — `config/MerlinLib/client.toml` on Fabric and Forge, `config/merlinlib-client.toml` on NeoForge — and the configuration screen opens from the mod list, applying on save.
 
 ### 🔗 Links
 
@@ -50,7 +55,7 @@ CC0 1.0 Universal — do whatever you want with it. Copyright (c) 2026 Huziyang5
 
 ## 中文
 
-面向模组开发者的前置库：附魔 / 效果 / 药水三条注册主线，外加内容模组迟早都要用到的部分——附魔事件、战利品注入、进服提示、服务器生命周期与生物行为挂钩。
+面向模组开发者的前置库：附魔 / 效果 / 药水三条注册主线，外加内容模组迟早都要用到的部分——附魔事件与进化、战利品与掉落、进服提示、服务器生命周期、生物行为挂钩、战斗记录、村民交易、进度，以及文本与粒子工具。
 
 ### ✨ 提供什么
 
@@ -58,24 +63,29 @@ CC0 1.0 Universal — do whatever you want with it. Copyright (c) 2026 Huziyang5
 
 | 能力 | 用途 |
 |---|---|
-| 附魔 | 代码注册，或在 `config/MerlinLib/*.json` 里写一份定义、由库完成注册。 |
+| 附魔 | 代码注册，或在 `config/MerlinLib/*.json` 里写一份定义、启动时由库完成注册。 |
 | 效果 | 注册状态效果；已有效果可以改色或禁用。 |
 | 药水 | 注册药水，含单一效果的普通 / 长效 / 强力三连。 |
-| 附魔事件 | 八种事件类型，装备扫描由库完成，按附魔 id 匹配。 |
-| 战利品注入 | 往原版箱子与生物掉落里塞附魔书或物品。 |
+| 附魔事件 | 八种内置类型，装备扫描由库完成，按附魔 id 匹配。 |
+| 进化 | 让一件附魔升级、转化成另一件，或失败。 |
+| 战利品与掉落 | 往原版战利品表与生物掉落里塞附魔书或物品；在死亡点或方块处放下一叠物品。 |
 | 进服提示 | 玩家进入世界时的聊天消息，逐模组开关由库处理。 |
 | 服务器生命周期 | 启动中 / 已启动 / 停止与玩家进入，两个"启动"时机严格区分。 |
 | 生物行为挂钩 | 否决生物的寻敌目标、让它主动远离——普通生物与 Brain 生物（如猪灵族）都覆盖。 |
-| 界面动画 | 库自己的界面带动画，任何模组都能拿到同一套曲线与入场动画。 |
-| 颜色与工具 | 颜色解析与渐变、授予记账、熔炼查询。 |
+| 战斗记录 | 生物最近受到的伤害、落下的击杀与原生受伤冷却——可读、可清。 |
+| 冷却 | 按实体 + 名字记账的 tick 预算，功能自己限流不必另建表。 |
+| 交易与进度 | 按职业与等级注册村民交易；自定义进度触发器与按条件给进度。 |
+| 文本 | 彩虹与渐变名称；过滤匹配在缺少拼音支持时退回子串匹配。 |
+| 粒子 | 由服务端发送的具名粒子方案，并带每客户端绘制上限。 |
+| 兼容与工具 | 探测其它模组、按候选 id 取物品，缺失时一律降级为"没有"；颜色解析、计数与熔炼查询。 |
 
 ### 📥 安装
 
-把 jar 作为依赖引入并调用 `MerlinApi`。两端都必须安装：本库同时也是客户端模组，配置界面与进服提示页都在同一个 jar 里，所以只想要注册 API 的模组也只装一个文件。
+把 jar 作为依赖引入并调用 `MerlinApi`。两端都必须安装：客户端开关、配置界面与进服提示页都在同一个 jar 里，所以只想要注册 API 的模组也只装一个文件。
 
 ### ⚙️ 配置
 
-内容写在 `config/MerlinLib/*.json` 里，启动时注册；客户端开关在 `config/MerlinLib/client.toml`。配置界面从模组列表打开，保存即生效。
+内容写在 `config/MerlinLib/*.json` 里，启动时注册；开关在加载器自己的配置文件里——Fabric 与 Forge 是 `config/MerlinLib/client.toml`，NeoForge 是 `config/merlinlib-client.toml`。配置界面从模组列表打开，保存即生效。
 
 ### 🔗 链接
 
