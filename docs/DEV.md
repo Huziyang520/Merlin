@@ -141,6 +141,14 @@ decides where and how often a book appears. `LootTables` lists the vanilla table
 so a typo is a compile error instead of a rule that silently never fires. An enchantment that does not
 exist is logged and skipped — a missing entry never stops a table from loading.
 
+For an enchantment that is meant to be a treasure find, `registerEnchantedBook` is the short form: the
+book holds exactly that enchantment, and it appears only in the tables you name, never in a random pool.
+
+```java
+MerlinApi.loot().registerEnchantedBook("mymod:frostbite", 0.1F, 1, 2,
+        LootTables.END_CITY_TREASURE, LootTables.BASTION_TREASURE);
+```
+
 ### Join notices
 
 ```java
@@ -326,6 +334,14 @@ MerlinApi.loot().register(LootInjectionBuilder.create()
 规则只决定"哪个表、多少概率出一本书"。
 `LootTables` 把原版表名写成常量，拼错是编译错误，而不是"规则悄悄不触发"。写错的附魔只记日志跳过，
 绝不让一张表加载失败。
+
+想做成"宝藏专属附魔"时用短形式 `registerEnchantedBook`：书里固定就是那个附魔，只出现在你点名的表里，
+不会混进随机池。
+
+```java
+MerlinApi.loot().registerEnchantedBook("mymod:frostbite", 0.1F, 1, 2,
+        LootTables.END_CITY_TREASURE, LootTables.BASTION_TREASURE);
+```
 
 ### 进服提示
 
