@@ -12,8 +12,37 @@ base {
 
 // archivesName already carries the version, but Gradle appends -<version> again. Clearing it on Jar
 // alone is not enough: Loom's remapJar is a RemapJarTask, which would emit ...-0.1.0-0.1.0.jar.
+// Every archive is also read back: remap/reobf tasks are not Jar tasks, so no exclude here can
+// reach them, and a vanilla class in the output is fatal at Bootstrap time.
 tasks.withType(AbstractArchiveTask).configureEach {
     archiveVersion = ''
+    doLast {
+        // The stubs jar is the one archive whose whole purpose is to carry net/minecraft classes.
+        if (name == 'stubsJar') {
+            return
+        }
+        def archive = archiveFile.get().asFile
+        if (!archive.isFile()) {
+            throw new GradleException("${path} produced no archive to inspect at ${archive}")
+        }
+        def leaked = []
+        def zip = new java.util.zip.ZipFile(archive)
+        try {
+            def entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                def entryName = entries.nextElement().name
+                if (entryName.startsWith('net/minecraft/')) {
+                    leaked << entryName
+                }
+            }
+        } finally {
+            zip.close()
+        }
+        if (!leaked.isEmpty()) {
+            throw new GradleException("${archive.name} ships ${leaked.size()} net/minecraft entr(ies), " +
+                    "which shadow vanilla classes: ${leaked.take(5)}")
+        }
+    }
 }
 
 java {
@@ -46,9 +75,12 @@ tasks.withType(Javadoc).configureEach {
 }
 
 tasks.withType(Jar).configureEach {
-    // overlay/java carries javac-only stubs for the 26.2 package layout (see the trigger facade);
-    // they exist so the range jar compiles against 26.1.2 and must never ship inside it.
-    exclude 'net/minecraft/**'
+    // Defence in depth only: the javac-only stubs live in the 'stubs' source set and never enter
+    // main's output, but a stray net/minecraft class must still not reach a plain jar. stubsJar is
+    // the one archive whose whole purpose is to carry them, so it is exempt.
+    if (name != 'stubsJar') {
+        exclude 'net/minecraft/**'
+    }
     from(rootProject.file('LICENSE')) {
         rename { "${it}_${mod_name}" }
     }

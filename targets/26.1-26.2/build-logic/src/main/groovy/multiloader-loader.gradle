@@ -9,6 +9,10 @@ configurations {
     commonResources {
         canBeResolved = true
     }
+    // javac-only stubs for moved vanilla packages; compile classpath only, never packaged.
+    commonStubs {
+        canBeResolved = true
+    }
 }
 
 dependencies {
@@ -20,11 +24,14 @@ dependencies {
     }
     commonJava(project(path: ':common', configuration: 'commonJava'))
     commonResources(project(path: ':common', configuration: 'commonResources'))
+    commonStubs(project(path: ':common', configuration: 'commonStubs'))
 }
 
 tasks.named('compileJava', JavaCompile) {
     dependsOn(configurations.commonJava)
     source(configurations.commonJava)
+    dependsOn(configurations.commonStubs)
+    classpath += configurations.commonStubs
 }
 
 processResources {

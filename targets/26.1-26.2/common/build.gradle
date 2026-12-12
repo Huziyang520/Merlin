@@ -78,9 +78,46 @@ sourceSets {
     }
 }
 
+// javac-only stubs for the 26.2 package layout. They must never sit in main's output: the loader
+// modules recompile these sources and their remap/reobf step is not a Jar task, so a jar-level
+// exclude cannot be relied on. A dedicated source set keeps them off every shipped artifact.
+sourceSets {
+    stubs {
+        java {
+            srcDir '../stubs/java'
+        }
+    }
+}
+
+configurations {
+    commonStubs {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+// The stubs declare Minecraft supertypes, so they compile against the same dependencies as main.
+// stubs output reaches compileJava's classpath directly, never compileOnly: inheriting
+// compileClasspath here would otherwise make compileStubsJava depend on itself.
+configurations.named('stubsCompileClasspath') {
+    extendsFrom(configurations.compileClasspath)
+}
+
+// Packaged outside build/libs on purpose: this jar is a compile-only input, not a product.
+tasks.register('stubsJar', Jar) {
+    from sourceSets.stubs.output
+    archiveFileName = 'stubs.jar'
+    destinationDirectory = layout.buildDirectory.dir('stubs')
+}
+
+tasks.named('compileJava', JavaCompile) {
+    dependsOn tasks.named('stubsJar')
+    classpath += files(tasks.named('stubsJar').flatMap { it.archiveFile })
+}
+
 artifacts {
     commonJava tasks.named('sharedJava')
     commonResources tasks.named('sharedResources')
+    commonStubs tasks.named('stubsJar')
 }
 
 // Implement mcgradleconventions loader attribute
