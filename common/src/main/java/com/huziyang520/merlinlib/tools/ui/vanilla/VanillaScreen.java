@@ -43,18 +43,18 @@ public abstract class VanillaScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         drawContentBackground(graphics);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        renderContent(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
+        renderContent(graphics, graphics.mouseX(), graphics.mouseY(), 0.0F);
     }
 
     protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
 
         if (this.width > 0 && this.height > 0) {
             graphics.fill(0, 0, this.width, this.height, WORLD_DIM);

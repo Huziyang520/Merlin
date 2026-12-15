@@ -4,12 +4,14 @@ package com.huziyang520.merlinlib.config;
 
 import com.huziyang520.merlinlib.Constants;
 import com.huziyang520.merlinlib.tools.ui.ConfigScreens;
-import fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import fuzs.forgeconfigapiport.fabric.api.v6.ModConfigEvents;
+import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig;
+import fuzs.forgeconfigapiport.fabric.neoforge.client.gui.ConfigurationScreen;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
 
 public final class FabricConfig {
-    private static final String PORT_API = "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry";
+    private static final String PORT_API = "fuzs.forgeconfigapiport.fabric.api.v6.ConfigRegistry";
     private static boolean installed;
 
     private FabricConfig() {
@@ -37,7 +39,10 @@ public final class FabricConfig {
         if (FcapConfigs.commonLoaded()) {
             ConfigManager.setServerBackend(FcapConfigs.commonBackend());
         }
-        ConfigScreens.install(parent -> new ConfigurationScreen(Constants.MOD_ID, parent));
+        ModContainer container = FabricLoader.getInstance().getModContainer(Constants.MOD_ID).orElse(null);
+        if (container != null) {
+            ConfigScreens.install(parent -> new ConfigurationScreen(container, parent));
+        }
         Constants.LOG.info("[MerlinLib] Forge Config API Port found: the configuration screen is the NeoForge one");
         return true;
     }
