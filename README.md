@@ -22,7 +22,7 @@ Everything is reached through one entry point, `com.huziyang520.merlinlib.api.Me
 | Effects | Register a mob effect; recolour or disable an existing one from the config. |
 | Potions | Register potions, including the normal / long / strong variants of one effect. |
 | Enchantment events | Eight built-in types, the equipment scan done for you, matched by enchantment id. |
-| Evolution | Rules that upgrade an enchantment, transmute it into another, or fail. |
+| Evolution | Rules that upgrade an enchantment, transmute it into another, or fail — optionally requiring a source level and item tag, and keeping the source on success. |
 | Loot and drops | Put enchanted books or items into vanilla loot tables and mob drops; place a stack at a death or a block. |
 | Join notices | A chat message shown when a player arrives, with the per-mod switch handled for you. |
 | Server lifecycle | Starting / started / stopping and player join, the two start moments kept distinct. |
@@ -67,7 +67,7 @@ CC0 1.0 Universal — do whatever you want with it. Copyright (c) 2026 Huziyang5
 | 效果 | 注册状态效果；已有效果可以改色或禁用。 |
 | 药水 | 注册药水，含单一效果的普通 / 长效 / 强力三连。 |
 | 附魔事件 | 八种内置类型，装备扫描由库完成，按附魔 id 匹配。 |
-| 进化 | 让一件附魔升级、转化成另一件，或失败。 |
+| 进化 | 让一件附魔升级、转化成另一件，或失败；可要求源附魔等级与物品标签，成功时可保留源附魔。 |
 | 战利品与掉落 | 往原版战利品表与生物掉落里塞附魔书或物品；在死亡点或方块处放下一叠物品。 |
 | 进服提示 | 玩家进入世界时的聊天消息，逐模组开关由库处理。 |
 | 服务器生命周期 | 启动中 / 已启动 / 停止与玩家进入，两个"启动"时机严格区分。 |

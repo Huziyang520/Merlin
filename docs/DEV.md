@@ -256,6 +256,15 @@ MerlinApi.evolution().register(rule);
 MerlinApi.evolution().replace(rule);
 ```
 
+The longer constructor adds three constraints: the source enchantment's minimum level, whether the source stays on
+the item next to the target, and an optional item tag the stack must be in. The short constructor means level 1,
+the source is replaced, and any item is accepted. A rule never matches a stack that already carries its target, so a
+keep-source evolution cannot run twice on the same item.
+
+```java
+EvolutionRule rule = new EvolutionRule(from, to, 0.90F, 0.0F, 64, 240, 5, true, myItemTag);
+```
+
 ---
 
 ## 中文
@@ -420,4 +429,11 @@ MerlinApi.evolution().register(rule);
 
 // 该附魔自己的配置变化后：
 MerlinApi.evolution().replace(rule);
+```
+
+长构造器额外带三个约束：源附魔的最低等级、成功后是否保留源附魔、物品必须属于的可选物品标签。
+短构造器等价于源等级 1、替换源附魔、不限物品。已经带着目标附魔的物品不会再命中规则，所以保留源附魔的进化不会对同一件物品重复进行。
+
+```java
+EvolutionRule rule = new EvolutionRule(from, to, 0.90F, 0.0F, 64, 240, 5, true, myItemTag);
 ```

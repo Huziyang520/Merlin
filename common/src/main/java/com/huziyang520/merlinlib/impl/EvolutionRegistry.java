@@ -82,8 +82,15 @@ public final class EvolutionRegistry implements EvolutionApi {
         }
         HolderLookup.RegistryLookup<Enchantment> lookup = registries.lookupOrThrow(Registries.ENCHANTMENT);
         for (EvolutionRule rule : this.rules) {
+            if (!rule.accepts(stack)) {
+                continue;
+            }
+            Optional<Holder.Reference<Enchantment>> target = lookup.get(key(rule.to()));
+            if (target.isPresent() && carried.getLevel(target.get()) > 0) {
+                continue;
+            }
             Optional<Holder.Reference<Enchantment>> source = lookup.get(key(rule.from()));
-            if (source.isPresent() && carried.getLevel(source.get()) > 0) {
+            if (source.isPresent() && carried.getLevel(source.get()) >= rule.minSourceLevel()) {
                 return rule;
             }
         }
@@ -112,8 +119,10 @@ public final class EvolutionRegistry implements EvolutionApi {
         }
         int level = Math.max(1, Math.min(target.get().value().getMaxLevel(), carriedLevel(stack, rule, lookup)));
         return write(stack, mutable -> {
-            Optional<Holder.Reference<Enchantment>> source = lookup.get(key(rule.from()));
-            source.ifPresent(holder -> mutable.set(holder, 0));
+            if (!rule.keepSource()) {
+                Optional<Holder.Reference<Enchantment>> source = lookup.get(key(rule.from()));
+                source.ifPresent(holder -> mutable.set(holder, 0));
+            }
             mutable.set(target.get(), level);
         });
     }
