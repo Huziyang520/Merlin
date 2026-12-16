@@ -40,7 +40,7 @@ Add the jar as a dependency and call `MerlinApi`. It must be present on both sid
 
 ### ⚙️ Configuration
 
-Content is described in `config/MerlinLib/*.json` and registered at startup. The switches live in the loader's own config file — `config/MerlinLib/client.toml` on Fabric and Forge, `config/merlinlib-client.toml` on NeoForge — and the configuration screen opens from the mod list, applying on save.
+Content is described in `config/MerlinLib/*.json` and registered at startup. The switches live in the loader's own config file. On Fabric, install Forge Config API Port to open the configuration screen from the mod list; changes apply on save.
 
 ### 🔗 Links
 
@@ -85,7 +85,7 @@ CC0 1.0 Universal — do whatever you want with it. Copyright (c) 2026 Huziyang5
 
 ### ⚙️ 配置
 
-内容写在 `config/MerlinLib/*.json` 里，启动时注册；开关在加载器自己的配置文件里——Fabric 与 Forge 是 `config/MerlinLib/client.toml`，NeoForge 是 `config/merlinlib-client.toml`。配置界面从模组列表打开，保存即生效。
+内容写在 `config/MerlinLib/*.json` 里，启动时注册；开关在加载器自己的配置文件里。Fabric 端需安装 Forge Config API Port，即可从模组列表打开配置界面，保存即生效。
 
 ### 🔗 链接
 
@@ -95,3 +95,16 @@ CC0 1.0 Universal — do whatever you want with it. Copyright (c) 2026 Huziyang5
 ### 📜 许可证
 
 本项目以 CC0 1.0 协议开源，可自由使用。Copyright (c) 2026 Huziyang520.
+
+---
+
+> **📦 Project Card / 项目卡片**
+>
+> | | |
+> |:---|:---|
+> | **Project / 项目** | MerlinLib |
+> | **Prerequisites / 前置模组** | Forge Config API Port (Fabric) |
+> | **Repository / 仓库** | [Huziyang520/Merlin](https://github.com/Huziyang520/Merlin) |
+> | **Issue tracker / 问题追踪** | [GitHub Issues](https://github.com/Huziyang520/Merlin/issues) |
+> | **Backup feedback / 备用反馈** | [issue.mengcai.online](https://issue.mengcai.online/) |
+> | **Author / 作者** | Huziyang520 |
