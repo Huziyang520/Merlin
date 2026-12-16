@@ -13,12 +13,12 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(FoodData.class)
 public class MixinFoodDataTick {
     @Redirect(method = "tick", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/server/level/ServerPlayer;heal(F)V"))
+            target = "Lnet/minecraft/server/level/ServerPlayer;healNaturally(F)V"))
     private void merlinlib$foodRegen(ServerPlayer player, float amount) {
         FoodRegenEvent event = new FoodRegenEvent(player, amount);
         GlobalEvents.FOOD_REGEN.invoker().onRegen(event);
         if (!event.isCancelled()) {
-            player.heal(amount);
+            player.healNaturally(amount);
         }
     }
 }

@@ -15,11 +15,14 @@ public final class FcapConfigs {
     }
 
     private static ModConfig.Type resolveSharedType() {
-        try {
-            return ModConfig.Type.valueOf("COMMON");
-        } catch (IllegalArgumentException removedOnThisLoader) {
-            return ModConfig.Type.valueOf("SERVER");
+        for (String candidate : new String[] {"SYNCED", "COMMON", "SERVER"}) {
+            try {
+                return ModConfig.Type.valueOf(candidate);
+            } catch (IllegalArgumentException removedOnThisLoader) {
+                // Try the next name still present in this Forge Config API Port build.
+            }
         }
+        return ModConfig.Type.SYNCED;
     }
 
     public static ModConfig.Type sharedType() {

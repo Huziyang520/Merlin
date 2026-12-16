@@ -10,14 +10,13 @@ import com.huziyang520.merlinlib.datapack.GeneratedPack;
 import com.huziyang520.merlinlib.impl.ContentManager;
 import com.huziyang520.merlinlib.impl.ContentValidator;
 import com.huziyang520.merlinlib.impl.IdValidator;
-import com.huziyang520.merlinlib.impl.PermissionGate;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -28,6 +27,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionProviderCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -51,27 +53,23 @@ public final class MerlinCommand {
                 .then(Commands.literal("validate")
                         .executes(MerlinCommand::validate))
                 .then(Commands.literal("info")
-                        .then(Commands.argument("id", StringArgumentType.string())
+                        .then(Commands.argument("id", StringArgument.string())
                                 .executes(MerlinCommand::info)))
                 .then(Commands.literal("book")
-                        .requires(MerlinCommand::mayManage)
-                        .then(Commands.argument("id", StringArgumentType.string())
+                        .requires(new PermissionProviderCheck<>(
+                                new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+                        .then(Commands.argument("id", StringArgument.string())
                                 .executes(context -> giveBook(context, 1))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, 255))
-                                        .executes(context -> giveBook(context, IntegerArgumentType.getInteger(context, "level"))))))
+                                .then(Commands.argument("level", IntegerArgument.integer(1, 255))
+                                        .executes(context -> giveBook(context, IntegerArgument.getInteger(context, "level"))))))
                 .then(Commands.literal("layers")
-                        .then(Commands.argument("effect", StringArgumentType.string())
-                                .then(Commands.argument("layers", IntegerArgumentType.integer(1, 255))
-                                        .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 3600))
+                        .then(Commands.argument("effect", StringArgument.string())
+                                .then(Commands.argument("layers", IntegerArgument.integer(1, 255))
+                                        .then(Commands.argument("seconds", IntegerArgument.integer(1, 3600))
                                                 .executes(context -> LayerCommand.apply(context.getSource(),
-                                                        StringArgumentType.getString(context, "effect"),
-                                                        IntegerArgumentType.getInteger(context, "layers"),
-                                                        IntegerArgumentType.getInteger(context, "seconds"))))))));
-    }
-
-    private static boolean mayManage(CommandSourceStack source) {
-        ServerPlayer player = source.getPlayer();
-        return player == null || PermissionGate.isOperator(player);
+                                                        StringArgument.getString(context, "effect"),
+                                                        IntegerArgument.getInteger(context, "layers"),
+                                                        IntegerArgument.getInteger(context, "seconds"))))))));
     }
 
     private static int list(CommandContext<CommandSourceStack> context) {
@@ -127,7 +125,7 @@ public final class MerlinCommand {
 
     private static int info(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        String raw = StringArgumentType.getString(context, "id");
+        String raw = StringArgument.getString(context, "id");
         Optional<Identifier> parsed = IdValidator.parse(raw);
         if (parsed.isEmpty()) {
             source.sendFailure(Component.translatable("command.merlinlib.invalid_id", raw));
@@ -158,7 +156,7 @@ public final class MerlinCommand {
             return 0;
         }
 
-        String raw = StringArgumentType.getString(context, "id");
+        String raw = StringArgument.getString(context, "id");
         Optional<Identifier> parsed = IdValidator.parse(raw);
         if (parsed.isEmpty()) {
             source.sendFailure(Component.translatable("command.merlinlib.invalid_id", raw));
