@@ -98,13 +98,14 @@ CC0 1.0 Universal — do whatever you want with it. Copyright (c) 2026 Huziyang5
 
 ---
 
-> **📦 Project Card / 项目卡片**
+> 📦 **MerlinLib**
 >
-> | | |
-> |:---|:---|
-> | **Project / 项目** | MerlinLib |
-> | **Prerequisites / 前置模组** | Forge Config API Port (Fabric) |
-> | **Repository / 仓库** | [Huziyang520/Merlin](https://github.com/Huziyang520/Merlin) |
-> | **Issue tracker / 问题追踪** | [GitHub Issues](https://github.com/Huziyang520/Merlin/issues) |
-> | **Backup feedback / 备用反馈** | [issue.mengcai.online](https://issue.mengcai.online/) |
-> | **Author / 作者** | Huziyang520 |
+> 🧩 **Prerequisites:** Forge Config API Port (Fabric)
+>
+> 🗂️ **Repository:** [Huziyang520/Merlin](https://github.com/Huziyang520/Merlin)
+>
+> 🐛 **Issues:** [GitHub Issues](https://github.com/Huziyang520/Merlin/issues)
+>
+> 💬 **Backup feedback:** [issue.mengcai.online](https://issue.mengcai.online/)
+>
+> 👤 **Author:** Huziyang520
