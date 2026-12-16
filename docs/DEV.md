@@ -242,6 +242,20 @@ calls whichever form the running version has, so one call site works on 1.20.1, 
 `dx`/`dz` are a direction, not a distance — normalise them before calling. Knockback resistance is
 honoured, and the call does nothing on the client.
 
+### Enchantment evolution
+
+Rules are registered per source enchantment. Every rule carries its own evolve chance, transmute chance,
+lapis cost and duration; MerlinLib does not apply shared defaults. `register` ignores a second rule for
+the same source, while `replace` swaps the existing rule in place or registers it when none exists.
+
+```java
+EvolutionRule rule = new EvolutionRule(from, to, 0.75F, 0.05F, 12, 240);
+MerlinApi.evolution().register(rule);
+
+// After this enchantment's own configuration changed:
+MerlinApi.evolution().replace(rule);
+```
+
 ---
 
 ## 中文
@@ -394,3 +408,16 @@ MerlinApi.combat().knockback(target, 0.4D, dx, dz);
 
 26.3 删掉了三参 `LivingEntity.knockback`、只剩五参版本，1.21.1 与 1.20.1 仍是三参。这个入口按运行版本
 调用对应形态，一处调用三线通用。`dx` / `dz` 是方向不是距离，调用前自己归一化；会走击退抗性，客户端调用无效。
+
+### 附魔进化
+
+规则按来源附魔注册，每条规则自己携带进化率、转化率、青金石成本与时长，MerlinLib 不套用共享默认值。
+同一来源重复调用 `register` 会被忽略；`replace` 会原地替换已有规则，没有则注册，适合该附魔的配置变化后刷新。
+
+```java
+EvolutionRule rule = new EvolutionRule(from, to, 0.75F, 0.05F, 12, 240);
+MerlinApi.evolution().register(rule);
+
+// 该附魔自己的配置变化后：
+MerlinApi.evolution().replace(rule);
+```

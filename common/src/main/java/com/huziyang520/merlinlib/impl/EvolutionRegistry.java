@@ -47,6 +47,17 @@ public final class EvolutionRegistry implements EvolutionApi {
     }
 
     @Override
+    public void replace(EvolutionRule rule) {
+        for (int i = 0; i < this.rules.size(); i++) {
+            if (this.rules.get(i).from().equals(rule.from())) {
+                this.rules.set(i, rule);
+                return;
+            }
+        }
+        this.rules.add(rule);
+    }
+
+    @Override
     public List<EvolutionRule> rules() {
         return List.copyOf(this.rules);
     }

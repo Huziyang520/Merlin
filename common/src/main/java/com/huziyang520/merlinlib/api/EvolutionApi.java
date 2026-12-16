@@ -20,6 +20,11 @@ public interface EvolutionApi {
 
     void register(EvolutionRule rule);
 
+    /** Replaces the rule with the same source, or registers it when no rule matches. */
+    default void replace(EvolutionRule rule) {
+        register(rule);
+    }
+
     List<EvolutionRule> rules();
 
     void exclude(Identifier... ids);
