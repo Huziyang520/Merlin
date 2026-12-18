@@ -1,0 +1,40 @@
+// Records an entity's current look and keeps it on screen as a fading translucent afterimage.
+
+package com.huziyang520.merlinlib.api;
+
+import com.huziyang520.merlinlib.afterimage.AfterimageStore;
+import net.minecraft.world.entity.Entity;
+
+public final class AfterimageApi {
+    public static final AfterimageApi INSTANCE = new AfterimageApi();
+    public static final int DEFAULT_LIFETIME_TICKS = 12;
+    public static final float DEFAULT_START_ALPHA = 0.8F;
+
+    private AfterimageApi() {
+    }
+
+    /** Client only: snapshots the entity's current look and pose as one afterimage that fades out. */
+    public void emit(Entity entity, int lifetimeTicks, float startAlpha) {
+        AfterimageStore.emit(entity, lifetimeTicks, startAlpha);
+    }
+
+    /** Client only: same as {@link #emit(Entity, int, float)} with the default starting opacity. */
+    public void emit(Entity entity, int lifetimeTicks) {
+        AfterimageStore.emit(entity, lifetimeTicks, DEFAULT_START_ALPHA);
+    }
+
+    /** Client only: same as {@link #emit(Entity, int)} with the default lifetime. */
+    public void emit(Entity entity) {
+        AfterimageStore.emit(entity, DEFAULT_LIFETIME_TICKS, DEFAULT_START_ALPHA);
+    }
+
+    /** Client only: removes every afterimage that is still fading. */
+    public void clear() {
+        AfterimageStore.clear();
+    }
+
+    /** Client only: how many afterimages are currently alive. */
+    public int count() {
+        return AfterimageStore.count();
+    }
+}

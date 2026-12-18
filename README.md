@@ -32,6 +32,7 @@ Everything is reached through one entry point, `com.huziyang520.merlinlib.api.Me
 | Trades and advancements | Villager trades by profession and level; a custom advancement trigger and progress by criterion. |
 | Text | Rainbow and gradient names, plus a filter matcher that falls back to substring when pinyin support is absent. |
 | Particles | Named particle profiles sent from the server, with a per-client draw ceiling. |
+| Afterimages | A fading translucent ghost of an entity that replays its captured look and pose — for trails and speed effects. |
 | Compatibility and helpers | Probe for other mods and resolve items by candidate id, each degrading to absent; colour parsing, counters and smelting lookups. |
 
 ### 📥 Install
@@ -77,6 +78,7 @@ CC0 1.0 Universal — do whatever you want with it. Copyright (c) 2026 Huziyang5
 | 交易与进度 | 按职业与等级注册村民交易；自定义进度触发器与按条件给进度。 |
 | 文本 | 彩虹与渐变名称；过滤匹配在缺少拼音支持时退回子串匹配。 |
 | 粒子 | 由服务端发送的具名粒子方案，并带每客户端绘制上限。 |
+| 残影 | 把实体当前外观与姿态定格成逐渐淡出的半透明虚影，可同时存在多个。 |
 | 兼容与工具 | 探测其它模组、按候选 id 取物品，缺失时一律降级为"没有"；颜色解析、计数与熔炼查询。 |
 
 ### 📥 安装

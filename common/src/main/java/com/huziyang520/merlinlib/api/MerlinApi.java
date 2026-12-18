@@ -102,4 +102,8 @@ public final class MerlinApi {
     public static AdvancementApi advancements() {
         return AdvancementApi.INSTANCE;
     }
+
+    public static AfterimageApi afterimage() {
+        return AfterimageApi.INSTANCE;
+    }
 }

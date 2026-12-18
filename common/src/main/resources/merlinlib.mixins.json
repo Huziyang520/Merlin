@@ -28,7 +28,9 @@
   "client": [
     "MixinMinecraft",
     "MixinClientLevelParticles",
-    "MixinClientPacketListenerParticles"
+    "MixinClientPacketListenerParticles",
+    "MixinLevelRendererAfterimage",
+    "LivingEntityRendererInvoker"
   ],
   "server": [],
   "injectors": {

@@ -265,6 +265,23 @@ keep-source evolution cannot run twice on the same item.
 EvolutionRule rule = new EvolutionRule(from, to, 0.90F, 0.0F, 64, 240, 5, true, myItemTag);
 ```
 
+### Afterimages
+
+`MerlinApi.afterimage()` records how a living entity looks right now and replays that look as a translucent
+ghost that fades out. The ghost keeps the entity's skin, pose and limb animation from the moment it was
+recorded, so several emitted together read as a trail of afterimages. It is client only: call `emit` from
+client code (for example a client tick event) on the entity whose renderer is a `LivingEntityRenderer`.
+
+```java
+// lifetimeTicks: how many ticks the ghost lingers before it is gone
+// startAlpha: opacity at birth (1.0 = opaque)
+MerlinApi.afterimage().emit(player, 14, 0.8F);
+```
+
+`emit(entity)` uses a 12 tick lifetime and 0.8 opacity; `emit(entity, lifetimeTicks)` keeps that opacity.
+`clear()` drops every live ghost and `count()` reports how many are alive. Ghosts are removed automatically
+when the level changes.
+
 ---
 
 ## 中文
@@ -437,3 +454,18 @@ MerlinApi.evolution().replace(rule);
 ```java
 EvolutionRule rule = new EvolutionRule(from, to, 0.90F, 0.0F, 64, 240, 5, true, myItemTag);
 ```
+
+### 残影
+
+`MerlinApi.afterimage()` 把一个活体实体当前的外观与姿态记录下来，渲染成半透明、逐渐淡出的虚影。
+虚影保留记录那一刻的皮肤、姿态与肢体动画，连续调用 `emit` 就会在身后排出一串残影。只在客户端可用：
+请在客户端代码（如客户端 tick 事件）里对渲染器为 `LivingEntityRenderer` 的实体调用 `emit`。
+
+```java
+// lifetimeTicks：虚影存在多少 tick 后消失
+// startAlpha：生成时的不透明度（1.0 = 不透明）
+MerlinApi.afterimage().emit(player, 14, 0.8F);
+```
+
+`emit(entity)` 等价于 12 tick 寿命、0.8 不透明度；`emit(entity, lifetimeTicks)` 沿用该不透明度。
+`clear()` 清掉当前所有虚影，`count()` 返回当前存活数量。切换世界时虚影会自动丢弃。
