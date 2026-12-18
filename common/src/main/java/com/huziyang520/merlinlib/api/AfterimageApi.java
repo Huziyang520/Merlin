@@ -15,17 +15,22 @@ public final class AfterimageApi {
 
     /** Client only: snapshots the entity's current look and pose as one afterimage that fades out. */
     public void emit(Entity entity, int lifetimeTicks, float startAlpha) {
-        AfterimageStore.emit(entity, lifetimeTicks, startAlpha);
+        AfterimageStore.emit(entity, lifetimeTicks, startAlpha, 0xFFFFFF);
+    }
+
+    /** Client only: same as {@link #emit(Entity, int, float)} with a 0xRRGGBB tint kept for the ghost's whole life. */
+    public void emit(Entity entity, int lifetimeTicks, float startAlpha, int rgb) {
+        AfterimageStore.emit(entity, lifetimeTicks, startAlpha, rgb & 0xFFFFFF);
     }
 
     /** Client only: same as {@link #emit(Entity, int, float)} with the default starting opacity. */
     public void emit(Entity entity, int lifetimeTicks) {
-        AfterimageStore.emit(entity, lifetimeTicks, DEFAULT_START_ALPHA);
+        AfterimageStore.emit(entity, lifetimeTicks, DEFAULT_START_ALPHA, 0xFFFFFF);
     }
 
     /** Client only: same as {@link #emit(Entity, int)} with the default lifetime. */
     public void emit(Entity entity) {
-        AfterimageStore.emit(entity, DEFAULT_LIFETIME_TICKS, DEFAULT_START_ALPHA);
+        AfterimageStore.emit(entity, DEFAULT_LIFETIME_TICKS, DEFAULT_START_ALPHA, 0xFFFFFF);
     }
 
     /** Client only: removes every afterimage that is still fading. */

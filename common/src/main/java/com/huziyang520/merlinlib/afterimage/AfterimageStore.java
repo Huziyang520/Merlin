@@ -30,7 +30,7 @@ public final class AfterimageStore {
     private AfterimageStore() {
     }
 
-    public static void emit(Entity entity, int lifetimeTicks, float startAlpha) {
+    public static void emit(Entity entity, int lifetimeTicks, float startAlpha, int tint) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.level == null || entity == null || entity.level() != minecraft.level) {
             return;
@@ -47,8 +47,8 @@ public final class AfterimageStore {
             GHOSTS.remove(0);
         }
         float alpha = Math.max(0.0F, Math.min(1.0F, startAlpha));
-        GHOSTS.add(new Ghost(state, minecraft.level, System.nanoTime(),
-                Math.max(1, lifetimeTicks) * NANOS_PER_TICK, alpha));
+        GHOSTS.add(new Ghost(state, minecraft.level, entity.getId(), System.nanoTime(),
+                Math.max(1, lifetimeTicks) * NANOS_PER_TICK, alpha, tint));
     }
 
     public static void clear() {
@@ -70,12 +70,18 @@ public final class AfterimageStore {
         }
         Vec3 cameraPos = camera.pos;
         long now = System.nanoTime();
+        Minecraft minecraft = Minecraft.getInstance();
+        boolean firstPerson = minecraft.options.getCameraType().isFirstPerson();
+        int selfId = minecraft.player == null ? -1 : minecraft.player.getId();
         Iterator<Ghost> iterator = GHOSTS.iterator();
         while (iterator.hasNext()) {
             Ghost ghost = iterator.next();
             float progress = (now - ghost.bornNanos) / (float) ghost.lifeNanos;
-            if (progress >= 1.0F || ghost.level != Minecraft.getInstance().level) {
+            if (progress >= 1.0F || ghost.level != minecraft.level) {
                 iterator.remove();
+                continue;
+            }
+            if (firstPerson && ghost.entityId == selfId) {
                 continue;
             }
             submit(ghost, progress, poseStack, cameraPos, collector);
@@ -95,8 +101,9 @@ public final class AfterimageStore {
         if (alpha <= 0) {
             return;
         }
-        int color = ARGB.scaleRGB(ARGB.color(alpha, 255, 255, 255), 1.0F - 0.45F * progress);
-        RenderType renderType = RenderTypes.entityTranslucent(living.getTextureLocation(state));
+        int color = ARGB.color(alpha, (ghost.tint >> 16) & 0xFF, (ghost.tint >> 8) & 0xFF, ghost.tint & 0xFF);
+        color = ARGB.scaleRGB(color, 1.0F - 0.45F * progress);
+        RenderType renderType = RenderTypes.entityTranslucentEmissive(living.getTextureLocation(state));
         LivingEntityRendererInvoker invoker = (LivingEntityRendererInvoker) (Object) living;
         poseStack.pushPose();
         try {
@@ -118,17 +125,21 @@ public final class AfterimageStore {
     private static final class Ghost {
         private final LivingEntityRenderState state;
         private final Level level;
+        private final int entityId;
         private final long bornNanos;
         private final long lifeNanos;
         private final float startAlpha;
+        private final int tint;
 
-        private Ghost(LivingEntityRenderState state, Level level,
-                      long bornNanos, long lifeNanos, float startAlpha) {
+        private Ghost(LivingEntityRenderState state, Level level, int entityId,
+                      long bornNanos, long lifeNanos, float startAlpha, int tint) {
             this.state = state;
             this.level = level;
+            this.entityId = entityId;
             this.bornNanos = bornNanos;
             this.lifeNanos = lifeNanos;
             this.startAlpha = startAlpha;
+            this.tint = tint;
         }
     }
 }

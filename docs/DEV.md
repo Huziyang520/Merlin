@@ -276,11 +276,15 @@ client code (for example a client tick event) on the entity whose renderer is a 
 // lifetimeTicks: how many ticks the ghost lingers before it is gone
 // startAlpha: opacity at birth (1.0 = opaque)
 MerlinApi.afterimage().emit(player, 14, 0.8F);
+
+// fourth argument: a 0xRRGGBB tint, fixed for the ghost's whole life
+MerlinApi.afterimage().emit(player, 14, 0.8F, 0xFF3355);
 ```
 
 `emit(entity)` uses a 12 tick lifetime and 0.8 opacity; `emit(entity, lifetimeTicks)` keeps that opacity.
 `clear()` drops every live ghost and `count()` reports how many are alive. Ghosts are removed automatically
-when the level changes.
+when the level changes. While the camera is in first person the local player's own ghosts are not drawn, so
+they never block the view.
 
 ---
 
@@ -465,7 +469,11 @@ EvolutionRule rule = new EvolutionRule(from, to, 0.90F, 0.0F, 64, 240, 5, true, 
 // lifetimeTicks：虚影存在多少 tick 后消失
 // startAlpha：生成时的不透明度（1.0 = 不透明）
 MerlinApi.afterimage().emit(player, 14, 0.8F);
+
+// 第四个参数：0xRRGGBB 染色，整个虚影寿命内不变
+MerlinApi.afterimage().emit(player, 14, 0.8F, 0xFF3355);
 ```
 
 `emit(entity)` 等价于 12 tick 寿命、0.8 不透明度；`emit(entity, lifetimeTicks)` 沿用该不透明度。
-`clear()` 清掉当前所有虚影，`count()` 返回当前存活数量。切换世界时虚影会自动丢弃。
+`clear()` 清掉当前所有虚影，`count()` 返回当前存活数量。切换世界时虚影会自动丢弃。第一人称镜头的
+时候不画本地玩家自己的虚影，不会挡住视野。
