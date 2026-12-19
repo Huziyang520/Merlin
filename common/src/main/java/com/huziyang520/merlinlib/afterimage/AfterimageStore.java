@@ -14,6 +14,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -24,6 +25,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.resources.Identifier;
@@ -34,10 +36,10 @@ import net.minecraft.world.phys.Vec3;
 
 public final class AfterimageStore {
     private static final int MAX_GHOSTS = 64;
-    private static final long NANOS_PER_TICK = 50_000_000L;
     /** In first person, own ghosts closer than this (horizontally) would sit on the camera and are skipped. */
     private static final double FIRST_PERSON_CLEAR_SQR = 1.0D;
     private static final List<Ghost> GHOSTS = new ArrayList<>();
+    private static final Method SUBMIT_MODEL_NINE = submitModelNine();
 
     private AfterimageStore() {
     }
@@ -61,8 +63,8 @@ public final class AfterimageStore {
             state.leashStates = null;
             state.hasRedOverlay = false;
             float alpha = Math.max(0.0F, Math.min(1.0F, startAlpha));
-            GHOSTS.add(new Ghost(state, minecraft.level, entity.getId(), System.nanoTime(),
-                    Math.max(1, lifetimeTicks) * NANOS_PER_TICK, alpha, tint));
+            GHOSTS.add(new Ghost(state, minecraft.level, entity.getId(), minecraft.level.getGameTime(),
+                    Math.max(1, lifetimeTicks), alpha, tint));
         }
     }
 
@@ -84,14 +86,17 @@ public final class AfterimageStore {
             return;
         }
         Vec3 cameraPos = camera.pos;
-        long now = System.nanoTime();
         Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) {
+            return;
+        }
+        long now = minecraft.level.getGameTime();
         boolean firstPerson = minecraft.options.getCameraType().isFirstPerson();
         int selfId = minecraft.player == null ? -1 : minecraft.player.getId();
         Iterator<Ghost> iterator = GHOSTS.iterator();
         while (iterator.hasNext()) {
             Ghost ghost = iterator.next();
-            float progress = (now - ghost.bornNanos) / (float) ghost.lifeNanos;
+            float progress = (now - ghost.bornTicks) / (float) ghost.lifeTicks;
             if (progress >= 1.0F || ghost.level != minecraft.level) {
                 iterator.remove();
                 continue;
@@ -143,6 +148,15 @@ public final class AfterimageStore {
                 new TintHandler(delegate, argb));
     }
 
+    private static Method submitModelNine() {
+        try {
+            return OrderedSubmitNodeCollector.class.getMethod("submitModel", Model.class, Object.class,
+                    PoseStack.class, RenderType.class, int.class, int.class, int.class, UvMapping.class, int.class);
+        } catch (NoSuchMethodException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
     /** Forwards every submission to the real collector, recolouring model and item submissions on the way. */
     private static final class TintHandler implements InvocationHandler {
         private final Object delegate;
@@ -163,14 +177,22 @@ public final class AfterimageStore {
                         new Class<?>[] {OrderedSubmitNodeCollector.class},
                         new TintHandler(ordered, this.argb));
             }
-            if ("submitModel".equals(name) && args != null && args.length >= 7
-                    && args[3] instanceof RenderType renderType) {
-                RenderType translucent = translucentModelType(renderType);
-                if (translucent != null) {
-                    args[3] = translucent;
-                }
-                if (args[6] instanceof Integer color) {
-                    args[6] = ARGB.multiply(color, this.argb);
+            if ("submitModel".equals(name) && args != null) {
+                if (args.length == 9 && args[3] instanceof RenderType renderType) {
+                    if (isGlintOrTrim(renderType)) {
+                        return null;
+                    }
+                    RenderType translucent = translucentModelType(renderType);
+                    if (translucent != null) {
+                        args[3] = translucent;
+                    }
+                    if (args[6] instanceof Integer color) {
+                        args[6] = ARGB.multiply(color, this.argb);
+                    }
+                } else if (args.length == 7 && args[3] instanceof RenderType renderType) {
+                    return submitModelWithColor(args, renderType);
+                } else if (args.length == 7 && args[3] instanceof Identifier identifier && args[0] instanceof Model model) {
+                    return submitModelWithColor(args, model.renderType(identifier));
                 }
             } else if ("submitItem".equals(name) && args != null && args.length == 8
                     && args[6] instanceof ItemQuads quads) {
@@ -182,6 +204,23 @@ public final class AfterimageStore {
             }
             return method.invoke(this.delegate, args);
         }
+
+        /** The 7-argument overload ends at outlineColor and has no colour: route it to the 9-argument form. */
+        private Object submitModelWithColor(Object[] args, RenderType renderType) throws Throwable {
+            if (isGlintOrTrim(renderType)) {
+                return null;
+            }
+            RenderType translucent = translucentModelType(renderType);
+            Object[] nine = {args[0], args[1], args[2], translucent != null ? translucent : renderType,
+                    args[4], args[5], this.argb, null, args[6]};
+            return SUBMIT_MODEL_NINE.invoke(this.delegate, nine);
+        }
+    }
+
+    /** Glint and trim passes would only double up the ghost silhouette, so they are left out. */
+    private static boolean isGlintOrTrim(RenderType type) {
+        String text = type.toString();
+        return text.contains("_glint") || text.contains("armor_trim") || text.contains("trimmed_armor");
     }
 
     /** Picks the blending, glowing counterpart of a model render type, keeping its texture. */
@@ -245,18 +284,18 @@ public final class AfterimageStore {
         private final LivingEntityRenderState state;
         private final Level level;
         private final int entityId;
-        private final long bornNanos;
-        private final long lifeNanos;
+        private final long bornTicks;
+        private final int lifeTicks;
         private final float startAlpha;
         private final int tint;
 
         private Ghost(LivingEntityRenderState state, Level level, int entityId,
-                      long bornNanos, long lifeNanos, float startAlpha, int tint) {
+                      long bornTicks, int lifeTicks, float startAlpha, int tint) {
             this.state = state;
             this.level = level;
             this.entityId = entityId;
-            this.bornNanos = bornNanos;
-            this.lifeNanos = lifeNanos;
+            this.bornTicks = bornTicks;
+            this.lifeTicks = lifeTicks;
             this.startAlpha = startAlpha;
             this.tint = tint;
         }
