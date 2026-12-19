@@ -8,9 +8,11 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -117,6 +119,18 @@ public final class AfterimageStore {
             int light = state.lightCoords;
             int overlay = LivingEntityRenderer.getOverlayCoords(state, 0.0F);
             collector.submitModel(living.getModel(), state, poseStack, renderType, light, overlay, color, null, 0);
+            // Replay the renderer's own layers so armour, held items and modded attachments
+            // (trinkets, backpacks, ...) are part of the ghost.
+            if (invoker.merlinlib$shouldRenderLayers(state)) {
+                List<RenderLayer> layers = invoker.merlinlib$layers();
+                if (!layers.isEmpty()) {
+                    EntityModel model = living.getModel();
+                    model.setupAnim(state);
+                    for (RenderLayer layer : layers) {
+                        layer.submit(poseStack, collector, light, state, state.yRot, state.xRot);
+                    }
+                }
+            }
         } finally {
             poseStack.popPose();
         }

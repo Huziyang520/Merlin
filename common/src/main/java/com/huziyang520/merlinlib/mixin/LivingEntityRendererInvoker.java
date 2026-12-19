@@ -3,9 +3,12 @@
 package com.huziyang520.merlinlib.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.List;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(LivingEntityRenderer.class)
@@ -15,4 +18,10 @@ public interface LivingEntityRendererInvoker {
 
     @Invoker("scale")
     void merlinlib$scale(LivingEntityRenderState state, PoseStack poseStack);
+
+    @Invoker("shouldRenderLayers")
+    boolean merlinlib$shouldRenderLayers(LivingEntityRenderState state);
+
+    @Accessor("layers")
+    List<RenderLayer> merlinlib$layers();
 }
