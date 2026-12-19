@@ -1,24 +1,32 @@
 // Records a living entity's current render state and replays it as a fading translucent ghost.
+// The whole entity (body, armour, held items, modded layers) is submitted in one pass through the
+// renderer's own submit path, with every submission tinted and faded by the same colour.
 
 package com.huziyang520.merlinlib.afterimage;
 
-import com.huziyang520.merlinlib.mixin.LivingEntityRendererInvoker;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -27,6 +35,8 @@ import net.minecraft.world.phys.Vec3;
 public final class AfterimageStore {
     private static final int MAX_GHOSTS = 64;
     private static final long NANOS_PER_TICK = 50_000_000L;
+    /** In first person, own ghosts closer than this (horizontally) would sit on the camera and are skipped. */
+    private static final double FIRST_PERSON_CLEAR_SQR = 1.0D;
     private static final List<Ghost> GHOSTS = new ArrayList<>();
 
     private AfterimageStore() {
@@ -41,16 +51,19 @@ public final class AfterimageStore {
         if (!(renderer instanceof LivingEntityRenderer<?, ?, ?>)) {
             return;
         }
-        EntityRenderState extracted = minecraft.getEntityRenderDispatcher().extractEntity(entity, 1.0F);
-        if (!(extracted instanceof LivingEntityRenderState state)) {
-            return;
+        if (minecraft.getEntityRenderDispatcher().extractEntity(entity, 1.0F) instanceof LivingEntityRenderState state) {
+            if (GHOSTS.size() >= MAX_GHOSTS) {
+                GHOSTS.remove(0);
+            }
+            // A ghost is only the body: no name tag, no leash, no hurt tint.
+            state.nameTag = null;
+            state.scoreText = null;
+            state.leashStates = null;
+            state.hasRedOverlay = false;
+            float alpha = Math.max(0.0F, Math.min(1.0F, startAlpha));
+            GHOSTS.add(new Ghost(state, minecraft.level, entity.getId(), System.nanoTime(),
+                    Math.max(1, lifetimeTicks) * NANOS_PER_TICK, alpha, tint));
         }
-        if (GHOSTS.size() >= MAX_GHOSTS) {
-            GHOSTS.remove(0);
-        }
-        float alpha = Math.max(0.0F, Math.min(1.0F, startAlpha));
-        GHOSTS.add(new Ghost(state, minecraft.level, entity.getId(), System.nanoTime(),
-                Math.max(1, lifetimeTicks) * NANOS_PER_TICK, alpha, tint));
     }
 
     public static void clear() {
@@ -83,16 +96,24 @@ public final class AfterimageStore {
                 iterator.remove();
                 continue;
             }
-            if (firstPerson && ghost.entityId == selfId) {
+            // First person: own ghosts are still drawn, only the ones sitting on the camera are skipped
+            // so the view stays clear while the trail behind can still be seen when turning around.
+            if (firstPerson && ghost.entityId == selfId && coversCamera(ghost.state, cameraPos)) {
                 continue;
             }
-            submit(ghost, progress, poseStack, cameraPos, collector);
+            submit(ghost, progress, poseStack, cameraPos, collector, camera);
         }
+    }
+
+    private static boolean coversCamera(LivingEntityRenderState state, Vec3 cameraPos) {
+        double dx = state.x - cameraPos.x;
+        double dz = state.z - cameraPos.z;
+        return dx * dx + dz * dz < FIRST_PERSON_CLEAR_SQR;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static void submit(Ghost ghost, float progress, PoseStack poseStack, Vec3 cameraPos,
-                               SubmitNodeCollector collector) {
+                               SubmitNodeCollector collector, CameraRenderState camera) {
         LivingEntityRenderState state = ghost.state;
         EntityRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(state);
         if (!(renderer instanceof LivingEntityRenderer living)) {
@@ -105,34 +126,118 @@ public final class AfterimageStore {
         }
         int color = ARGB.color(alpha, (ghost.tint >> 16) & 0xFF, (ghost.tint >> 8) & 0xFF, ghost.tint & 0xFF);
         color = ARGB.scaleRGB(color, 1.0F - 0.45F * progress);
-        RenderType renderType = RenderTypes.entityTranslucentEmissive(living.getTextureLocation(state));
-        LivingEntityRendererInvoker invoker = (LivingEntityRendererInvoker) (Object) living;
+        SubmitNodeCollector tinted = tinted(collector, color);
         poseStack.pushPose();
         try {
             poseStack.translate(state.x - cameraPos.x, state.y - cameraPos.y, state.z - cameraPos.z);
-            float scale = state.scale;
-            poseStack.scale(scale, scale, scale);
-            invoker.merlinlib$setupRotations(state, poseStack, state.bodyRot, scale);
-            poseStack.scale(-1.0F, -1.0F, 1.0F);
-            invoker.merlinlib$scale(state, poseStack);
-            poseStack.translate(0.0F, -1.501F, 0.0F);
-            int light = state.lightCoords;
-            int overlay = LivingEntityRenderer.getOverlayCoords(state, 0.0F);
-            collector.submitModel(living.getModel(), state, poseStack, renderType, light, overlay, color, null, 0);
-            // Replay the renderer's own layers so armour, held items and modded attachments
-            // (trinkets, backpacks, ...) are part of the ghost.
-            if (invoker.merlinlib$shouldRenderLayers(state)) {
-                List<RenderLayer> layers = invoker.merlinlib$layers();
-                if (!layers.isEmpty()) {
-                    EntityModel model = living.getModel();
-                    model.setupAnim(state);
-                    for (RenderLayer layer : layers) {
-                        layer.submit(poseStack, collector, light, state, state.yRot, state.xRot);
-                    }
-                }
-            }
+            living.submit(state, poseStack, tinted, camera);
         } finally {
             poseStack.popPose();
+        }
+    }
+
+    private static SubmitNodeCollector tinted(SubmitNodeCollector delegate, int argb) {
+        return (SubmitNodeCollector) Proxy.newProxyInstance(
+                SubmitNodeCollector.class.getClassLoader(),
+                new Class<?>[] {SubmitNodeCollector.class},
+                new TintHandler(delegate, argb));
+    }
+
+    /** Forwards every submission to the real collector, recolouring model and item submissions on the way. */
+    private static final class TintHandler implements InvocationHandler {
+        private final Object delegate;
+        private final int argb;
+
+        private TintHandler(Object delegate, int argb) {
+            this.delegate = delegate;
+            this.argb = argb;
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            String name = method.getName();
+            if ("order".equals(name) && args != null && args.length == 1) {
+                Object ordered = method.invoke(this.delegate, args);
+                return Proxy.newProxyInstance(
+                        OrderedSubmitNodeCollector.class.getClassLoader(),
+                        new Class<?>[] {OrderedSubmitNodeCollector.class},
+                        new TintHandler(ordered, this.argb));
+            }
+            if ("submitModel".equals(name) && args != null && args.length >= 7
+                    && args[3] instanceof RenderType renderType) {
+                RenderType translucent = translucentModelType(renderType);
+                if (translucent != null) {
+                    args[3] = translucent;
+                }
+                if (args[6] instanceof Integer color) {
+                    args[6] = ARGB.multiply(color, this.argb);
+                }
+            } else if ("submitItem".equals(name) && args != null && args.length == 8
+                    && args[6] instanceof ItemQuads quads) {
+                ItemQuads retinted = retintQuads(quads);
+                if (retinted != null) {
+                    args[6] = retinted;
+                    args[5] = new int[] {this.argb};
+                }
+            }
+            return method.invoke(this.delegate, args);
+        }
+    }
+
+    /** Picks the blending, glowing counterpart of a model render type, keeping its texture. */
+    private static RenderType translucentModelType(RenderType type) {
+        Identifier texture = textureOf(type);
+        return texture == null ? null : RenderTypes.entityTranslucentEmissive(texture);
+    }
+
+    /** Rebuilds item quads so every quad uses the translucent item sheet and the ghost colour. */
+    private static ItemQuads retintQuads(ItemQuads quads) {
+        List<BakedQuad> all = quads.all();
+        if (all == null || all.isEmpty()) {
+            return null;
+        }
+        List<BakedQuad> rebuilt = new ArrayList<>(all.size());
+        for (BakedQuad quad : all) {
+            BakedQuad.MaterialInfo info = quad.materialInfo();
+            BakedQuad.MaterialInfo recoloured = new BakedQuad.MaterialInfo(
+                    info.sprite(), info.layer(), translucentItemType(info.itemRenderType()),
+                    info.itemGlintRenderType(), info.itemGlintSpecialRenderType(),
+                    0, info.shadeDirectionOverride(), info.lightEmission());
+            rebuilt.add(new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(),
+                    quad.packedUV0(), quad.packedUV1(), quad.packedUV2(), quad.packedUV3(),
+                    quad.direction(), recoloured));
+        }
+        return ItemQuads.split(rebuilt);
+    }
+
+    private static RenderType translucentItemType(RenderType type) {
+        if (type == Sheets.cutoutItemSheet()) {
+            return Sheets.translucentItemSheet();
+        }
+        if (type == Sheets.cutoutBlockItemSheet()) {
+            return Sheets.translucentBlockItemSheet();
+        }
+        return type;
+    }
+
+    /** Reads the texture identifier out of a render type. */
+    private static Identifier textureOf(RenderType type) {
+        try {
+            Field stateField = RenderType.class.getDeclaredField("state");
+            stateField.setAccessible(true);
+            Object setup = stateField.get(type);
+            Field texturesField = setup.getClass().getDeclaredField("textures");
+            texturesField.setAccessible(true);
+            Map<?, ?> textures = (Map<?, ?>) texturesField.get(setup);
+            if (textures.isEmpty()) {
+                return null;
+            }
+            Object binding = textures.values().iterator().next();
+            Method location = binding.getClass().getMethod("location");
+            location.setAccessible(true);
+            return (Identifier) location.invoke(binding);
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 
