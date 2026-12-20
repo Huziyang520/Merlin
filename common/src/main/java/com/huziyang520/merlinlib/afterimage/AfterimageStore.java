@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -33,6 +34,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -73,6 +76,14 @@ public final class AfterimageStore {
             state.scoreText = null;
             state.leashStates = null;
             state.hasRedOverlay = false;
+            // Armour layers read the worn stacks out of the state; copy them so the ghost keeps the
+            // gear it had at that moment and still renders it after the player changes equipment.
+            if (state instanceof HumanoidRenderState humanoid && entity instanceof LivingEntity living) {
+                humanoid.headEquipment = living.getItemBySlot(EquipmentSlot.HEAD).copy();
+                humanoid.chestEquipment = living.getItemBySlot(EquipmentSlot.CHEST).copy();
+                humanoid.legsEquipment = living.getItemBySlot(EquipmentSlot.LEGS).copy();
+                humanoid.feetEquipment = living.getItemBySlot(EquipmentSlot.FEET).copy();
+            }
             float alpha = Math.max(0.0F, Math.min(1.0F, startAlpha));
             GHOSTS.add(new Ghost(state, minecraft.level, entity.getId(), minecraft.level.getGameTime(),
                     Math.max(1, lifetimeTicks), alpha, tint, fading));
@@ -267,10 +278,17 @@ public final class AfterimageStore {
         }
     }
 
-    /** Glint and trim passes would only double up the ghost silhouette, so they are left out. */
+    /**
+     * Trim passes are separate decals and would only double up the ghost silhouette, so they are left out.
+     * An enchanted armour piece is drawn by a single pass that also carries the glint, so that pass has to
+     * be kept (its texture is re-mapped below, which drops the glint on its own).
+     */
     private static boolean isGlintOrTrim(RenderType type) {
         String text = type.toString();
-        return text.contains("_glint") || text.contains("armor_trim") || text.contains("trimmed_armor");
+        if (text.contains("armor_trim") || text.contains("trimmed_armor")) {
+            return true;
+        }
+        return text.contains("_glint") && !text.contains("armor_cutout_no_cull");
     }
 
     /** Picks the blending, glowing counterpart of a model render type, keeping its texture. */
