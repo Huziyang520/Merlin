@@ -80,10 +80,10 @@ public final class AfterimageStore {
     }
 
     /**
-     * Quickly dismisses the given entity's ghosts, oldest first: the later a ghost appeared,
-     * the later it goes. The whole sequence fits in {@code ticks}.
+     * Dismisses the given entity's ghosts oldest first: the later a ghost appeared, the later it goes.
+     * Nothing happens for {@code delayTicks}; then one ghost goes every {@code intervalTicks}.
      */
-    public static void dissolve(Entity entity, int ticks) {
+    public static void dissolve(Entity entity, int delayTicks, int intervalTicks) {
         if (entity == null || GHOSTS.isEmpty()) {
             return;
         }
@@ -97,14 +97,15 @@ public final class AfterimageStore {
             return;
         }
         long now = entity.level().getGameTime();
+        long delay = Math.max(0, delayTicks);
+        long interval = Math.max(0, intervalTicks);
         int seen = 0;
         for (Ghost ghost : GHOSTS) {
             if (ghost.entityId != entity.getId()) {
                 continue;
             }
+            ghost.dissolveAt = Math.min(ghost.dissolveAt, now + delay + interval * seen);
             seen++;
-            long delay = Math.max(1L, Math.round((double) ticks * seen / count));
-            ghost.dissolveAt = Math.min(ghost.dissolveAt, now + delay);
         }
     }
 

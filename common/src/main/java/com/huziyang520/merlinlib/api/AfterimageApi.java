@@ -44,11 +44,11 @@ public final class AfterimageApi {
     }
 
     /**
-     * Client only: quickly dismisses this entity's afterimages, oldest first, so the most recent
-     * ghost is the last one to go. The whole sequence fits in {@code ticks}.
+     * Client only: dismisses this entity's afterimages, oldest first, so the most recent ghost is the
+     * last one to go. They stay for {@code delayTicks}, then vanish one every {@code intervalTicks}.
      */
-    public void dissolve(Entity entity, int ticks) {
-        AfterimageStore.dissolve(entity, ticks);
+    public void dissolve(Entity entity, int delayTicks, int intervalTicks) {
+        AfterimageStore.dissolve(entity, delayTicks, intervalTicks);
     }
 
     /** Client only: removes every afterimage that is still fading. */

@@ -283,8 +283,8 @@ MerlinApi.afterimage().emit(player, 14, 0.8F, 0xFF3355);
 
 `emit(entity)` uses a 12 tick lifetime and 0.8 opacity; `emit(entity, lifetimeTicks)` keeps that opacity.
 `emitSteady(...)` takes the same arguments but holds the ghost at `startAlpha` for its whole lifetime instead of
-fading out. `dissolve(entity, ticks)` quickly dismisses that entity's live ghosts, oldest first (the newest is
-the last to go), all within `ticks`.
+fading out. `dissolve(entity, delayTicks, intervalTicks)` keeps that entity's live ghosts for `delayTicks`,
+then dismisses them oldest first (the newest is the last to go), one every `intervalTicks`.
 `clear()` drops every live ghost and `count()` reports how many are alive. Ghosts are removed automatically
 when the level changes. While the camera is in first person the local player's own ghosts are not drawn, so
 they never block the view.
@@ -479,6 +479,7 @@ MerlinApi.afterimage().emit(player, 14, 0.8F, 0xFF3355);
 
 `emit(entity)` 等价于 12 tick 寿命、0.8 不透明度；`emit(entity, lifetimeTicks)` 沿用该不透明度。
 `emitSteady(...)` 参数相同，但虚影整个寿命内都保持 `startAlpha`，不会逐渐淡出。
-`dissolve(entity, ticks)` 会在 `ticks` 内把该实体当前的虚影按从旧到新依次快速消散（后出现的后消失）。
+`dissolve(entity, delayTicks, intervalTicks)` 先让该实体当前的虚影停留 `delayTicks`，再按从旧到新
+（后出现的后消失）每隔 `intervalTicks` 消失一个。
 `clear()` 清掉当前所有虚影，`count()` 返回当前存活数量。切换世界时虚影会自动丢弃。第一人称镜头的
 时候不画本地玩家自己的虚影，不会挡住视野。
