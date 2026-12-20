@@ -33,6 +33,24 @@ public final class AfterimageApi {
         AfterimageStore.emit(entity, DEFAULT_LIFETIME_TICKS, DEFAULT_START_ALPHA, 0xFFFFFF);
     }
 
+    /** Client only: emits an afterimage that keeps its opacity for its whole lifetime, then vanishes. */
+    public void emitSteady(Entity entity, int lifetimeTicks, float startAlpha) {
+        AfterimageStore.emitSteady(entity, lifetimeTicks, startAlpha, 0xFFFFFF);
+    }
+
+    /** Client only: steady version of {@link #emit(Entity, int, float, int)} with a fixed 0xRRGGBB tint. */
+    public void emitSteady(Entity entity, int lifetimeTicks, float startAlpha, int rgb) {
+        AfterimageStore.emitSteady(entity, lifetimeTicks, startAlpha, rgb & 0xFFFFFF);
+    }
+
+    /**
+     * Client only: quickly dismisses this entity's afterimages, oldest first, so the most recent
+     * ghost is the last one to go. The whole sequence fits in {@code ticks}.
+     */
+    public void dissolve(Entity entity, int ticks) {
+        AfterimageStore.dissolve(entity, ticks);
+    }
+
     /** Client only: removes every afterimage that is still fading. */
     public void clear() {
         AfterimageStore.clear();

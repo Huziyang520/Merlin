@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -30,12 +31,13 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class AfterimageStore {
-    private static final int MAX_GHOSTS = 64;
+    private static final int MAX_GHOSTS = 160;
     /** In first person, own ghosts closer than this (horizontally) would sit on the camera and are skipped. */
     private static final double FIRST_PERSON_CLEAR_SQR = 1.0D;
     private static final List<Ghost> GHOSTS = new ArrayList<>();
@@ -45,6 +47,15 @@ public final class AfterimageStore {
     }
 
     public static void emit(Entity entity, int lifetimeTicks, float startAlpha, int tint) {
+        emit(entity, lifetimeTicks, startAlpha, tint, true);
+    }
+
+    /** Like emit, but the ghost keeps its opacity for its whole lifetime instead of fading. */
+    public static void emitSteady(Entity entity, int lifetimeTicks, float startAlpha, int tint) {
+        emit(entity, lifetimeTicks, startAlpha, tint, false);
+    }
+
+    private static void emit(Entity entity, int lifetimeTicks, float startAlpha, int tint, boolean fading) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.level == null || entity == null || entity.level() != minecraft.level) {
             return;
@@ -64,7 +75,36 @@ public final class AfterimageStore {
             state.hasRedOverlay = false;
             float alpha = Math.max(0.0F, Math.min(1.0F, startAlpha));
             GHOSTS.add(new Ghost(state, minecraft.level, entity.getId(), minecraft.level.getGameTime(),
-                    Math.max(1, lifetimeTicks), alpha, tint));
+                    Math.max(1, lifetimeTicks), alpha, tint, fading));
+        }
+    }
+
+    /**
+     * Quickly dismisses the given entity's ghosts, oldest first: the later a ghost appeared,
+     * the later it goes. The whole sequence fits in {@code ticks}.
+     */
+    public static void dissolve(Entity entity, int ticks) {
+        if (entity == null || GHOSTS.isEmpty()) {
+            return;
+        }
+        int count = 0;
+        for (Ghost ghost : GHOSTS) {
+            if (ghost.entityId == entity.getId()) {
+                count++;
+            }
+        }
+        if (count == 0) {
+            return;
+        }
+        long now = entity.level().getGameTime();
+        int seen = 0;
+        for (Ghost ghost : GHOSTS) {
+            if (ghost.entityId != entity.getId()) {
+                continue;
+            }
+            seen++;
+            long delay = Math.max(1L, Math.round((double) ticks * seen / count));
+            ghost.dissolveAt = Math.min(ghost.dissolveAt, now + delay);
         }
     }
 
@@ -97,7 +137,7 @@ public final class AfterimageStore {
         while (iterator.hasNext()) {
             Ghost ghost = iterator.next();
             float progress = (now - ghost.bornTicks) / (float) ghost.lifeTicks;
-            if (progress >= 1.0F || ghost.level != minecraft.level) {
+            if (progress >= 1.0F || ghost.level != minecraft.level || now >= ghost.dissolveAt) {
                 iterator.remove();
                 continue;
             }
@@ -125,12 +165,16 @@ public final class AfterimageStore {
             return;
         }
         float fade = 1.0F - progress;
-        int alpha = Math.round(ghost.startAlpha * fade * fade * 255.0F);
+        int alpha = ghost.fading
+                ? Math.round(ghost.startAlpha * fade * fade * 255.0F)
+                : Math.round(ghost.startAlpha * 255.0F);
         if (alpha <= 0) {
             return;
         }
         int color = ARGB.color(alpha, (ghost.tint >> 16) & 0xFF, (ghost.tint >> 8) & 0xFF, ghost.tint & 0xFF);
-        color = ARGB.scaleRGB(color, 1.0F - 0.45F * progress);
+        if (ghost.fading) {
+            color = ARGB.scaleRGB(color, 1.0F - 0.45F * progress);
+        }
         SubmitNodeCollector tinted = tinted(collector, color);
         poseStack.pushPose();
         try {
@@ -201,6 +245,11 @@ public final class AfterimageStore {
                     args[6] = retinted;
                     args[5] = new int[] {this.argb};
                 }
+                // The body uses the emissive entity shader (no lightmap), while item sheets are lit.
+                // Match the body's unlit look and drop the enchantment glint pass the body also skips.
+                args[2] = LightCoordsUtil.FULL_BRIGHT;
+                args[3] = 0;
+                args[7] = ItemStackRenderState.FoilType.NONE;
             }
             return method.invoke(this.delegate, args);
         }
@@ -240,7 +289,7 @@ public final class AfterimageStore {
             BakedQuad.MaterialInfo info = quad.materialInfo();
             BakedQuad.MaterialInfo recoloured = new BakedQuad.MaterialInfo(
                     info.sprite(), info.layer(), translucentItemType(info.itemRenderType()),
-                    info.itemGlintRenderType(), info.itemGlintSpecialRenderType(),
+                    null, null,
                     0, info.shadeDirectionOverride(), info.lightEmission());
             rebuilt.add(new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(),
                     quad.packedUV0(), quad.packedUV1(), quad.packedUV2(), quad.packedUV3(),
@@ -288,9 +337,11 @@ public final class AfterimageStore {
         private final int lifeTicks;
         private final float startAlpha;
         private final int tint;
+        private final boolean fading;
+        private long dissolveAt = Long.MAX_VALUE;
 
         private Ghost(LivingEntityRenderState state, Level level, int entityId,
-                      long bornTicks, int lifeTicks, float startAlpha, int tint) {
+                      long bornTicks, int lifeTicks, float startAlpha, int tint, boolean fading) {
             this.state = state;
             this.level = level;
             this.entityId = entityId;
@@ -298,6 +349,7 @@ public final class AfterimageStore {
             this.lifeTicks = lifeTicks;
             this.startAlpha = startAlpha;
             this.tint = tint;
+            this.fading = fading;
         }
     }
 }
