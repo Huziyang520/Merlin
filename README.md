@@ -31,6 +31,8 @@ Everything is reached through one entry point, `com.huziyang520.merlinlib.api.Me
 | Cooldowns | Per-entity, per-name tick budgets, so a feature can rate-limit itself without its own map. |
 | Trades and advancements | Villager trades by profession and level; a custom advancement trigger and progress by criterion. |
 | Text | Rainbow and gradient names, plus a filter matcher that falls back to substring when pinyin support is absent. |
+| Enchantment visuals | A configurable animated name gradient, an animated coloured glint for selected items, and an optional recolour of the vanilla glint. |
+| Projectile block hits | A callback for projectiles that hit a block, plus a placement helper that follows vanilla block-placement rules. |
 | Particles | Named particle profiles sent from the server, with a per-client draw ceiling. |
 | Afterimages | A fading translucent ghost of an entity that replays its captured look and pose — for trails and speed effects. |
 | Compatibility and helpers | Probe for other mods and resolve items by candidate id, each degrading to absent; colour parsing, counters and smelting lookups. |
@@ -77,6 +79,8 @@ CC0 1.0 Universal — do whatever you want with it. Copyright (c) 2026 Huziyang5
 | 冷却 | 按实体 + 名字记账的 tick 预算，功能自己限流不必另建表。 |
 | 交易与进度 | 按职业与等级注册村民交易；自定义进度触发器与按条件给进度。 |
 | 文本 | 彩虹与渐变名称；过滤匹配在缺少拼音支持时退回子串匹配。 |
+| 附魔视觉 | 可配置的动态名称渐变、选中物品的动态彩色光效，以及可选的原版光效染色。 |
+| 弹射物命中方块 | 弹射物命中方块时的回调，以及按原版放置规则落下方块的辅助方法。 |
 | 粒子 | 由服务端发送的具名粒子方案，并带每客户端绘制上限。 |
 | 残影 | 把实体当前外观与姿态定格成逐渐淡出的半透明虚影，可同时存在多个。 |
 | 兼容与工具 | 探测其它模组、按候选 id 取物品，缺失时一律降级为"没有"；颜色解析、计数与熔炼查询。 |

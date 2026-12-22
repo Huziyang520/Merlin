@@ -30,7 +30,10 @@
     "MixinClientLevelParticles",
     "MixinClientPacketListenerParticles",
     "MixinLevelRendererAfterimage",
-    "LivingEntityRendererInvoker"
+    "LivingEntityRendererInvoker",
+    "ItemStackRenderStateAccessor",
+    "CuboidItemModelWrapperGlintMixin",
+    "EquipmentLayerRendererGlintMixin"
   ],
   "server": [],
   "injectors": {

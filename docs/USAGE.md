@@ -54,6 +54,9 @@ switch per mod — reachable from the screen or from `/merlinlib notices`.
 | Key | Default | Meaning |
 |---|---|---|
 | `particles.limit_enabled` / `particles.limit` | `true` / `512` | cap on how many particles this client draws per 1/20 second and how many one server send may carry |
+| `enchantment_text.gradient_enabled` / `gradient_colors` / `cycle_ms` / `char_step` / `saturation_percent` / `brightness_percent` | `true` / `FF4D6D,FFB03B,FFE74C,4ADE80,38BDF8,A78BFA` / `5000` / `0.12` / `100` / `100` | animated colour gradient for enchantment names styled through `MerlinApi.visual().styledName(...)`: switch, palette, cycle length, per-character palette step, saturation and brightness |
+| `enchantment_glint.animated_enabled` / `animated_colors` / `animated_cycle_ms` / `animated_strength_percent` | `true` / same palette / `5000` / `100` | animated coloured glint for items selected through `MerlinApi.visual().registerAnimatedGlint(...)` |
+| `enchantment_glint.vanilla_tint_enabled` / `vanilla_tint_color` / `vanilla_tint_strength_percent` | `false` / `B36BFF` / `100` | recolour the vanilla glint of every foiled item; off by default |
 | `general.config_version` | current | file layout marker, written by the mod; not meant to be edited, and never part of the server file |
 
 ### `server.toml`
@@ -252,6 +255,9 @@ is lost except the window.
 | 键 | 默认 | 说明 |
 |---|---|---|
 | `particles.limit_enabled` / `particles.limit` | `true` / `512` | 粒子上限：既是客户端每 1/20 秒的绘制上限，也是服务端单次发送上限 |
+| `enchantment_text.gradient_enabled` / `gradient_colors` / `cycle_ms` / `char_step` / `saturation_percent` / `brightness_percent` | `true` / `FF4D6D,FFB03B,FFE74C,4ADE80,38BDF8,A78BFA` / `5000` / `0.12` / `100` / `100` | 通过 `MerlinApi.visual().styledName(...)` 设置样式的附魔名称动态渐变：开关、调色板、周期、逐字推进、饱和度、亮度 |
+| `enchantment_glint.animated_enabled` / `animated_colors` / `animated_cycle_ms` / `animated_strength_percent` | `true` / 同上调色板 / `5000` / `100` | 给通过 `MerlinApi.visual().registerAnimatedGlint(...)` 选中的物品显示动态彩色光效 |
+| `enchantment_glint.vanilla_tint_enabled` / `vanilla_tint_color` / `vanilla_tint_strength_percent` | `false` / `B36BFF` / `100` | 给所有带附魔光效的物品换上配置的颜色；默认关闭 |
 | `general.config_version` | 当前值 | 文件布局标记，由模组写入，不必手改；它只存在于客户端文件 |
 
 ### `server.toml`

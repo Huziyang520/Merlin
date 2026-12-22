@@ -1,9 +1,10 @@
-// Fires BuiltInEvents#PROJECTILE_HIT when a projectile hits a living entity.
+// Fires BuiltInEvents#PROJECTILE_HIT on a living entity and the projectile block-hit api on a block.
 
 package com.huziyang520.merlinlib.mixin;
 
 import com.huziyang520.merlinlib.event.BuiltInEvents;
 import com.huziyang520.merlinlib.event.EnchantmentEventDispatcher;
+import com.huziyang520.merlinlib.api.ProjectileBlockHitApi;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,6 +23,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinProjectileHit {
     @Inject(method = "onHit", at = @At("TAIL"))
     private void merlinlib$projectileHit(HitResult hitResult, CallbackInfo info) {
+        if (hitResult instanceof BlockHitResult blockHitResult) {
+            Projectile projectile = (Projectile) (Object) this;
+            if (projectile.level() instanceof ServerLevel level) {
+                ProjectileBlockHitApi.INSTANCE.handleBlockHit(level, projectile, blockHitResult);
+            }
+            return;
+        }
         if (!(hitResult instanceof EntityHitResult result)) {
             return;
         }

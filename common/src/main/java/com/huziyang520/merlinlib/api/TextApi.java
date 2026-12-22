@@ -51,6 +51,47 @@ public final class TextApi {
         return colorize(source, (index, length) -> lerpColor(fromRgb, toRgb, length <= 1 ? 0.0F : index / (float) (length - 1)));
     }
 
+    /** Animated multi-colour gradient shared by the configurable enchantment name style. */
+    public Component animatedGradient(Component source, int[] palette, long periodMs, float stepPerChar,
+                                      float saturation, float brightness) {
+        if (palette == null || palette.length == 0) {
+            return source;
+        }
+        long period = Math.max(1L, periodMs);
+        float phase = (System.currentTimeMillis() % period) / (float) period;
+        float pulse = 0.86F + 0.14F * (0.5F + 0.5F * (float) Math.sin(phase * Math.PI * 4.0D));
+        return colorize(source, (index, length) -> adjust(paletteColor(palette, phase + index * stepPerChar),
+                saturation, brightness * pulse));
+    }
+
+    /** Samples a looping palette; position is in whole palette turns so 1.0 wraps to the start. */
+    public static int paletteColor(int[] palette, float position) {
+        if (palette == null || palette.length == 0) {
+            return 0xFFFFFF;
+        }
+        if (palette.length == 1) {
+            return palette[0] & 0xFFFFFF;
+        }
+        float wrapped = position - (float) Math.floor(position);
+        float scaled = wrapped * palette.length;
+        int index = ((int) scaled) % palette.length;
+        float fraction = scaled - (float) Math.floor(scaled);
+        return lerpColor(palette[index] & 0xFFFFFF, palette[(index + 1) % palette.length] & 0xFFFFFF, fraction);
+    }
+
+    /** Blends a colour towards grey for saturation and scales it for brightness. */
+    public static int adjust(int rgb, float saturation, float brightness) {
+        int red = (rgb >> 16) & 0xFF;
+        int green = (rgb >> 8) & 0xFF;
+        int blue = rgb & 0xFF;
+        float grey = 0.299F * red + 0.587F * green + 0.114F * blue;
+        float sat = Math.clamp(saturation, 0.0F, 4.0F);
+        float factor = Math.max(0.0F, brightness);
+        return (clamp(Math.round((grey + (red - grey) * sat) * factor)) << 16)
+                | (clamp(Math.round((grey + (green - grey) * sat) * factor)) << 8)
+                | clamp(Math.round((grey + (blue - grey) * sat) * factor));
+    }
+
     /** 0xRRGGBB for a hue in turns (0..1 wraps around). */
     public static int hueToRgb(float hue) {
         float h = (hue % 1.0F + 1.0F) % 1.0F * 6.0F;

@@ -1,3 +1,9 @@
+### 1.4.8 (2026-12-22)
+
+- New `MerlinApi.visual()` API: configurable animated colour gradient for enchantment names, animated coloured glint for selected items, and an optional recolour of the vanilla glint. All switches appear in the client configuration screen.
+- New `MerlinApi.projectileBlocks()` API: a server-side callback for projectiles that hit a block, plus a placement helper that follows vanilla block-placement rules.
+- Client configuration layout version 4 adds the enchantment name and glint sections.
+
 ### 1.4.1 (2026-12-11)
 
 - Shipped for 1.20.1 (Forge), 1.21.1 (NeoForge), 26.1 - 26.2 (NeoForge, Fabric) and 26.3 (NeoForge, Fabric).

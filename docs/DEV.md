@@ -231,6 +231,31 @@ MerlinApi.text().gradient(name, 0xFFD700, 0x8A2BE2);   // frozen two-color gradi
   without any packet; a tooltip therefore animates while it is open.
 - `TextApi.hueToRgb(float)` is public if you need the raw color for your own rendering.
 
+### Enchantment visuals
+
+```java
+MerlinApi.visual().styledName(name);                      // configured animated colour gradient
+MerlinApi.visual().registerAnimatedGlint(stack -> ...);  // these items get the animated coloured glint
+```
+
+- `styledName` reads the client switches at call time; when the gradient is disabled it returns the input unchanged.
+- A glint selector receives each rendered stack and returns whether it should use the animated glint. The vanilla glint tint, when enabled, applies to all remaining foiled items.
+- The settings live in the client configuration screen under Enchantment names and Enchantment glint.
+
+### Projectile block hits
+
+```java
+MerlinApi.projectileBlocks().onBlockHit(event -> {
+    ItemStack weapon = event.weapon();                    // the bow, crossbow or other item that fired it
+    BlockHitResult hit = event.hitResult();
+    MerlinApi.projectileBlocks().placeBlock(event.level(), event.projectile(), hit,
+            InteractionHand.MAIN_HAND, torchStack);       // vanilla placement rules; consumes one on success
+});
+```
+
+- The handler runs on the server after a projectile hits a block. `event.owner()` is the shooter when one exists.
+- `placeBlock` accepts any `BlockItem` stack and delegates to vanilla placement, so wall/floor variants, survival checks and block updates behave as they do for a player.
+
 ### Knockback that works on every target line
 
 ```java
@@ -432,6 +457,31 @@ MerlinApi.text().gradient(name, 0xFFD700, 0x8A2BE2);   // 静态双色渐变
 - 返回新的组件；源组件的样式保留，只替换颜色。
 - 动画取自 `System.currentTimeMillis()`，客户端与服务端得到同一帧、不需要发包，所以提示框开着时会持续流动。
 - 需要自己渲染时可以直接用公开的 `TextApi.hueToRgb(float)` 取色。
+
+### 附魔视觉
+
+```java
+MerlinApi.visual().styledName(name);                      // 应用配置的动态彩色渐变
+MerlinApi.visual().registerAnimatedGlint(stack -> ...);  // 选中的物品使用动态彩色光效
+```
+
+- `styledName` 每次调用时读取客户端开关；关闭渐变时原样返回输入组件。
+- 光效选择器会收到每个被渲染的物品栈，返回是否使用动态光效。开启原版光效染色时，其余带附魔光效的物品使用配置的原版染色。
+- 相关开关位于客户端配置界面的「附魔名称」与「附魔光效」两页。
+
+### 弹射物命中方块
+
+```java
+MerlinApi.projectileBlocks().onBlockHit(event -> {
+    ItemStack weapon = event.weapon();                    // 发射它的弓、弩或其他物品
+    BlockHitResult hit = event.hitResult();
+    MerlinApi.projectileBlocks().placeBlock(event.level(), event.projectile(), hit,
+            InteractionHand.MAIN_HAND, torchStack);       // 走原版放置规则，成功时消耗一个
+});
+```
+
+- 回调在服务端、弹射物命中方块之后执行；`event.owner()` 是发射者（存在时）。
+- `placeBlock` 接受任意 `BlockItem` 物品栈并交给原版放置逻辑，墙上/地面变体、生存检查与方块更新都与玩家放置一致。
 
 ### 击退
 

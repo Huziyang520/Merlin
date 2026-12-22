@@ -83,6 +83,10 @@ public final class MerlinApi {
         return TextApi.instance();
     }
 
+    public static VisualApi visual() {
+        return VisualApi.INSTANCE;
+    }
+
     public static EvolutionApi evolution() {
         return EvolutionRegistry.INSTANCE;
     }
@@ -105,5 +109,9 @@ public final class MerlinApi {
 
     public static AfterimageApi afterimage() {
         return AfterimageApi.INSTANCE;
+    }
+
+    public static ProjectileBlockHitApi projectileBlocks() {
+        return ProjectileBlockHitApi.INSTANCE;
     }
 }
