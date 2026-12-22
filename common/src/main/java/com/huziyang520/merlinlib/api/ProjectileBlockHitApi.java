@@ -71,6 +71,11 @@ public final class ProjectileBlockHitApi {
             return false;
         }
         BlockPlaceContext context = new BlockPlaceContext(player, hand, stack, hitResult);
+        net.minecraft.core.BlockPos target = context.getClickedPos();
+        if (player.isSpectator() || level.isOutsideBuildHeight(target) || !level.mayInteract(player, target)
+                || !player.mayUseItemAt(target, hitResult.getDirection(), stack)) {
+            return false;
+        }
         InteractionResult result = blockItem.place(context);
         if (result == InteractionResult.SUCCESS) {
             player.swing(hand, SwingAnimation.DEFAULT, true);
