@@ -3,6 +3,7 @@
 - New `MerlinApi.visual()` API: configurable animated colour gradient for enchantment names, animated coloured glint for selected items, and an optional recolour of the vanilla glint. All switches appear in the client configuration screen.
 - New `MerlinApi.projectileBlocks()` API: a server-side callback for projectiles that hit a block, plus a placement helper that follows vanilla block-placement rules.
 - Client configuration layout version 4 adds the enchantment name and glint sections.
+- `ProjectileBlockHitApi.placeBlock` now consumes the block item even in creative mode, no longer swings the hand, and checks spectator/build-height/interaction permissions first.
 
 ### 1.4.1 (2026-12-11)
 

@@ -14,7 +14,6 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -76,9 +75,12 @@ public final class ProjectileBlockHitApi {
                 || !player.mayUseItemAt(target, hitResult.getDirection(), stack)) {
             return false;
         }
+        int before = stack.getCount();
         InteractionResult result = blockItem.place(context);
         if (result == InteractionResult.SUCCESS) {
-            player.swing(hand, SwingAnimation.DEFAULT, true);
+            if (stack.getCount() == before) {
+                stack.shrink(1);
+            }
             return true;
         }
         return false;
