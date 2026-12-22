@@ -59,7 +59,7 @@ public final class ProjectileBlockHitApi {
         }
     }
 
-    /** Places the given block item through vanilla placement rules; the stack is consumed by BlockItem#place. */
+    /** Places the given block item through vanilla placement rules; BlockItem#place handles consumption. */
     public boolean placeBlock(ServerLevel level, Projectile projectile, BlockHitResult hitResult,
                               InteractionHand hand, ItemStack stack) {
         if (level == null || projectile == null || hitResult == null || stack == null || stack.isEmpty()) {
@@ -75,12 +75,8 @@ public final class ProjectileBlockHitApi {
                 || !player.mayUseItemAt(target, hitResult.getDirection(), stack)) {
             return false;
         }
-        int before = stack.getCount();
         InteractionResult result = blockItem.place(context);
         if (result == InteractionResult.SUCCESS) {
-            if (stack.getCount() == before) {
-                stack.shrink(1);
-            }
             return true;
         }
         return false;
