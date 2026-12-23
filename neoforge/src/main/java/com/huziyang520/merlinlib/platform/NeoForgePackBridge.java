@@ -5,6 +5,8 @@ package com.huziyang520.merlinlib.platform;
 import com.huziyang520.merlinlib.datapack.GeneratedPackSource;
 import com.huziyang520.merlinlib.platform.services.IPackBridge;
 import com.huziyang520.merlinlib.reload.ContentReloadListener;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
@@ -14,6 +16,10 @@ import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 public class NeoForgePackBridge implements IPackBridge {
+    // NeoForge only accepts reload listeners while the server resources are being built, so every
+    // listener requested earlier is parked here and re-attached on each AddServerReloadListenersEvent.
+    private final Map<Identifier, PreparableReloadListener> pending = new LinkedHashMap<>();
+
     @Override
     public void bootstrap(Object loaderContext) {
         if (loaderContext instanceof IEventBus modBus) {
@@ -30,9 +36,13 @@ public class NeoForgePackBridge implements IPackBridge {
 
     private void onAddServerReloadListeners(AddServerReloadListenersEvent event) {
         event.addListener(ContentReloadListener.ID, ContentReloadListener.instance());
+        this.pending.forEach(event::addListener);
     }
 
     @Override
     public void registerServerReloadListener(Identifier id, PreparableReloadListener listener) {
+        if (id != null && listener != null) {
+            this.pending.put(id, listener);
+        }
     }
 }

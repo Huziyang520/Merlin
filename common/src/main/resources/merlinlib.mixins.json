@@ -11,6 +11,8 @@
     "MixinLivingEntityHurt",
     "MixinLivingEntityDie",
     "MixinServerPlayerDie",
+    "MixinLivingEntityDrops",
+    "MixinEntityDropCapture",
     "MixinLivingEntityTick",
     "MixinProjectileHit",
     "MixinBlockDrops",

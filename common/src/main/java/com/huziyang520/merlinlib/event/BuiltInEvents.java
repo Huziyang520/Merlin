@@ -28,6 +28,9 @@ public final class BuiltInEvents {
     public static final EnchantmentEventType<PostKillEvent> POST_KILL =
             EnchantmentEventType.create(name("post_kill"), PostKillEvent.class);
 
+    public static final EnchantmentEventType<ModifyEntityDropsEvent> MODIFY_ENTITY_DROPS =
+            EnchantmentEventType.create(name("modify_entity_drops"), ModifyEntityDropsEvent.class);
+
     public static final EnchantmentEventType<ProjectileHitEvent> PROJECTILE_HIT =
             EnchantmentEventType.create(name("projectile_hit"), ProjectileHitEvent.class);
 
@@ -325,6 +328,63 @@ public final class BuiltInEvents {
         @Override
         public ServerLevel getLevel() {
             return this.level;
+        }
+    }
+
+    /// The drops of a living entity, collected after the vanilla loot table, looting and equipment
+    /// have already been resolved, so a listener only has to scale or replace the finished stacks.
+    public static final class ModifyEntityDropsEvent implements EnchantmentEvent {
+        private final ServerLevel level;
+        private final LivingEntity killer;
+        private final LivingEntity victim;
+        private final DamageSource source;
+        private final List<ItemStack> drops;
+        private boolean canceled;
+
+        public ModifyEntityDropsEvent(ServerLevel level, LivingEntity killer, LivingEntity victim,
+                                      DamageSource source, List<ItemStack> drops) {
+            this.level = level;
+            this.killer = killer;
+            this.victim = victim;
+            this.source = source;
+            this.drops = drops;
+        }
+
+        public LivingEntity killer() {
+            return this.killer;
+        }
+
+        public LivingEntity victim() {
+            return this.victim;
+        }
+
+        public DamageSource source() {
+            return this.source;
+        }
+
+        /// Mutable list of the finished stacks; change a count or replace an entry in place.
+        public List<ItemStack> drops() {
+            return this.drops;
+        }
+
+        @Override
+        public LivingEntity getEntity() {
+            return this.killer == null ? this.victim : this.killer;
+        }
+
+        @Override
+        public ServerLevel getLevel() {
+            return this.level;
+        }
+
+        @Override
+        public boolean isCanceled() {
+            return this.canceled;
+        }
+
+        @Override
+        public void cancel() {
+            this.canceled = true;
         }
     }
 }
