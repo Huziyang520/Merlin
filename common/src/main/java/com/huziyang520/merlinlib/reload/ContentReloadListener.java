@@ -5,6 +5,7 @@ package com.huziyang520.merlinlib.reload;
 import com.huziyang520.merlinlib.Constants;
 import com.huziyang520.merlinlib.config.ConfigManager;
 import com.huziyang520.merlinlib.content.ContentReport;
+import com.huziyang520.merlinlib.impl.AcquisitionRegistry;
 import com.huziyang520.merlinlib.impl.ContentManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
@@ -28,6 +29,7 @@ public final class ContentReloadListener implements PreparableReloadListener {
         return CompletableFuture
                 .supplyAsync(() -> {
                     ConfigManager.reload();
+                    AcquisitionRegistry.INSTANCE.reload();
                     return ContentManager.refresh();
                 }, prepareExecutor)
                 .thenCompose(barrier::wait)

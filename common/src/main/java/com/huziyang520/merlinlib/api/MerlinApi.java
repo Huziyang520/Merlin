@@ -2,6 +2,7 @@
 
 package com.huziyang520.merlinlib.api;
 
+import com.huziyang520.merlinlib.impl.AcquisitionRegistry;
 import com.huziyang520.merlinlib.impl.CompatRegistry;
 import com.huziyang520.merlinlib.impl.EffectRegistry;
 import com.huziyang520.merlinlib.impl.EnchantingPowerScanner;
@@ -109,6 +110,10 @@ public final class MerlinApi {
 
     public static AdvancementApi advancements() {
         return AdvancementApi.INSTANCE;
+    }
+
+    public static AcquisitionApi acquisition() {
+        return AcquisitionRegistry.INSTANCE;
     }
 
     public static AfterimageApi afterimage() {

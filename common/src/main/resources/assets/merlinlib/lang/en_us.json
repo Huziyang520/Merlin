@@ -127,5 +127,16 @@
   "merlinlib.configuration.notices.open": "Join notice…",
   "merlinlib.configuration.notices.open.tooltip": "Which mods may send a join notice",
   "enchantment.merlinlib.unbreakable": "Unbreakable",
-  "enchantment.merlinlib.unbreakable.desc": "Locks the durability of an item. The first time it would be damaged it is repaired fully, and after that it never wears out."
+  "enchantment.merlinlib.unbreakable.desc": "Locks the durability of an item. The first time it would be damaged it is repaired fully, and after that it never wears out.",  "gui.merlinlib.acquisition.title": "Disabled enchantments",
+  "gui.merlinlib.acquisition.channel.loot": "Loot",
+  "gui.merlinlib.acquisition.channel.trade": "Trade",
+  "gui.merlinlib.acquisition.channel.enchanting_table": "Enchanting table",
+  "gui.merlinlib.acquisition.channel.evolution": "Evolution",
+  "gui.merlinlib.acquisition.remove": "Remove %s from this list",
+  "gui.merlinlib.acquisition.field": "Enchantment id",
+  "gui.merlinlib.acquisition.hint": "minecraft:sharpness",
+  "gui.merlinlib.acquisition.tooltip": "Write the full enchantment id, such as minecraft:sharpness or practical_enchantments:freyr",
+  "gui.merlinlib.acquisition.add": "Add",
+  "gui.merlinlib.acquisition.save": "Save",
+  "gui.merlinlib.acquisition.footer": "An enchantment listed here cannot be obtained from that source; existing items are unaffected."
 }

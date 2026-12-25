@@ -18,6 +18,7 @@ public final class EvolutionRule {
     private final int minSourceLevel;
     private final boolean keepSource;
     private final TagKey<Item> requiredItemTag;
+    private final int emeraldCost;
 
     public EvolutionRule(Identifier from, Identifier to, float evolveChance, float transmuteChance, int lapisCost,
                          int ticks) {
@@ -26,6 +27,12 @@ public final class EvolutionRule {
 
     public EvolutionRule(Identifier from, Identifier to, float evolveChance, float transmuteChance, int lapisCost,
                          int ticks, int minSourceLevel, boolean keepSource, TagKey<Item> requiredItemTag) {
+        this(from, to, evolveChance, transmuteChance, lapisCost, ticks, minSourceLevel, keepSource, requiredItemTag, 0);
+    }
+
+    public EvolutionRule(Identifier from, Identifier to, float evolveChance, float transmuteChance, int lapisCost,
+                         int ticks, int minSourceLevel, boolean keepSource, TagKey<Item> requiredItemTag,
+                         int emeraldCost) {
         if (from == null || to == null) {
             throw new IllegalArgumentException("[MerlinLib] an evolution rule needs both ids");
         }
@@ -41,6 +48,7 @@ public final class EvolutionRule {
         this.minSourceLevel = Math.max(1, minSourceLevel);
         this.keepSource = keepSource;
         this.requiredItemTag = requiredItemTag;
+        this.emeraldCost = Math.max(0, emeraldCost);
     }
 
     public Identifier from() {
@@ -75,6 +83,10 @@ public final class EvolutionRule {
         return this.keepSource;
     }
 
+    public int emeraldCost() {
+        return this.emeraldCost;
+    }
+
     public TagKey<Item> requiredItemTag() {
         return this.requiredItemTag;
     }
@@ -101,6 +113,7 @@ public final class EvolutionRule {
                 && this.ticks == rule.ticks
                 && this.minSourceLevel == rule.minSourceLevel
                 && this.keepSource == rule.keepSource
+                && this.emeraldCost == rule.emeraldCost
                 && this.from.equals(rule.from)
                 && this.to.equals(rule.to)
                 && Objects.equals(this.requiredItemTag, rule.requiredItemTag);
@@ -109,7 +122,7 @@ public final class EvolutionRule {
     @Override
     public int hashCode() {
         return Objects.hash(this.from, this.to, this.evolveChance, this.transmuteChance, this.lapisCost, this.ticks,
-                this.minSourceLevel, this.keepSource, this.requiredItemTag);
+                this.minSourceLevel, this.keepSource, this.requiredItemTag, this.emeraldCost);
     }
 
     @Override
@@ -117,7 +130,7 @@ public final class EvolutionRule {
         return "EvolutionRule[from=" + this.from + ", to=" + this.to + ", evolveChance=" + this.evolveChance
                 + ", transmuteChance=" + this.transmuteChance + ", lapisCost=" + this.lapisCost
                 + ", ticks=" + this.ticks + ", minSourceLevel=" + this.minSourceLevel
-                + ", keepSource=" + this.keepSource + ", requiredItemTag=" + this.requiredItemTag + "]";
+                + ", keepSource=" + this.keepSource + ", requiredItemTag=" + this.requiredItemTag + ", emeraldCost=" + this.emeraldCost + "]";
     }
 
     private static float clamp(float value) {

@@ -4,6 +4,7 @@
 package com.huziyang520.merlinlib.impl;
 
 import com.huziyang520.merlinlib.Constants;
+import com.huziyang520.merlinlib.api.AcquisitionChannel;
 import com.huziyang520.merlinlib.api.EvolutionApi;
 import com.huziyang520.merlinlib.api.EvolutionRule;
 import java.util.ArrayList;
@@ -82,6 +83,9 @@ public final class EvolutionRegistry implements EvolutionApi {
         }
         HolderLookup.RegistryLookup<Enchantment> lookup = registries.lookupOrThrow(Registries.ENCHANTMENT);
         for (EvolutionRule rule : this.rules) {
+            if (AcquisitionRegistry.INSTANCE.isDisabled(AcquisitionChannel.EVOLUTION, rule.to())) {
+                continue;
+            }
             if (!rule.accepts(stack)) {
                 continue;
             }

@@ -127,5 +127,16 @@
   "merlinlib.configuration.notices.open": "进世界通知…",
   "merlinlib.configuration.notices.open.tooltip": "哪些模组可以发送进世界通知",
   "enchantment.merlinlib.unbreakable": "无法破坏",
-  "enchantment.merlinlib.unbreakable.desc": "锁定物品耐久。首次将要受损时会被完全修复，此后不再消耗耐久。"
+  "enchantment.merlinlib.unbreakable.desc": "锁定物品耐久。首次将要受损时会被完全修复，此后不再消耗耐久。",  "gui.merlinlib.acquisition.title": "附魔禁用",
+  "gui.merlinlib.acquisition.channel.loot": "战利品",
+  "gui.merlinlib.acquisition.channel.trade": "交易",
+  "gui.merlinlib.acquisition.channel.enchanting_table": "附魔台",
+  "gui.merlinlib.acquisition.channel.evolution": "进化",
+  "gui.merlinlib.acquisition.remove": "将该附魔移出列表：%s",
+  "gui.merlinlib.acquisition.field": "附魔 ID",
+  "gui.merlinlib.acquisition.hint": "minecraft:sharpness",
+  "gui.merlinlib.acquisition.tooltip": "填写完整附魔 ID，例如 minecraft:sharpness 或 practical_enchantments:freyr",
+  "gui.merlinlib.acquisition.add": "添加",
+  "gui.merlinlib.acquisition.save": "保存",
+  "gui.merlinlib.acquisition.footer": "列表中的附魔无法通过对应渠道获取；已有物品不受影响。"
 }
