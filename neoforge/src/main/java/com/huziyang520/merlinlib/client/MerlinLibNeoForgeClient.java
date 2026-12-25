@@ -23,8 +23,10 @@ public class MerlinLibNeoForgeClient {
         ModContainer container = ModList.get().getModContainerById(Constants.MOD_ID).orElse(null);
         if (container != null) {
             container.registerExtensionPoint(IConfigScreenFactory.class,
-                    (IConfigScreenFactory) (mod, parent) -> new ConfigurationScreen(mod, parent));
-            ConfigScreens.install(parent -> new ConfigurationScreen(container, parent));
+                    (IConfigScreenFactory) (mod, parent) -> new ConfigurationScreen(mod, parent,
+                    (screen, type, config, title) -> new MerlinConfigSectionScreen(screen, type, config, title)));
+            ConfigScreens.install(parent -> new ConfigurationScreen(container, parent,
+                (screen, type, config, title) -> new MerlinConfigSectionScreen(screen, type, config, title)));
         }
     }
 
