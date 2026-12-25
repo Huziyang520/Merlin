@@ -5,11 +5,12 @@ package com.huziyang520.merlinlib.config;
 import com.huziyang520.merlinlib.Constants;
 import com.huziyang520.merlinlib.content.ContentError;
 import com.huziyang520.merlinlib.util.MerlinColor;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 final class NeoSpecBackend implements ConfigBackend {
     private final String name;
@@ -19,6 +20,7 @@ final class NeoSpecBackend implements ConfigBackend {
     private final Map<String, ModConfigSpec.IntValue> integers = new LinkedHashMap<>();
     private final Map<String, ModConfigSpec.DoubleValue> doubles = new LinkedHashMap<>();
     private final Map<String, ModConfigSpec.ConfigValue<String>> strings = new LinkedHashMap<>();
+    private final Map<String, ModConfigSpec.ConfigValue<List<? extends String>>> lists = new LinkedHashMap<>();
     private ModConfigSpec spec;
 
     private NeoSpecBackend(String name) {
@@ -83,6 +85,14 @@ final class NeoSpecBackend implements ConfigBackend {
         this.builder.comment(comment);
         this.builder.translation(label(path));
         this.strings.put(fullKey(path), this.builder.define(path, defaultValue));
+        return this;
+    }
+
+    NeoSpecBackend list(String path, List<String> defaultValue, String comment) {
+        this.builder.comment(comment);
+        this.builder.translation(label(path));
+        this.lists.put(fullKey(path),
+                this.builder.defineListAllowEmpty(path, defaultValue, () -> "", element -> element instanceof String));
         return this;
     }
 
@@ -164,6 +174,24 @@ final class NeoSpecBackend implements ConfigBackend {
         public String getString(String key, String fallback) {
             ModConfigSpec.ConfigValue<String> value = this.backend.strings.get(key);
             return value == null || !this.backend.spec.isLoaded() ? fallback : value.get();
+        }
+
+        @Override
+        public List<String> getList(String key, List<String> fallback) {
+            ModConfigSpec.ConfigValue<List<? extends String>> value = this.backend.lists.get(key);
+            if (value == null || !this.backend.spec.isLoaded()) {
+                return fallback;
+            }
+            List<? extends String> read = value.get();
+            List<String> copy = new ArrayList<>();
+            if (read != null) {
+                for (String item : read) {
+                    if (item != null) {
+                        copy.add(item);
+                    }
+                }
+            }
+            return copy;
         }
 
         @Override

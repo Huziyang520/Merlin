@@ -21,12 +21,7 @@ public class MerlinLibFabricClient implements ClientModInitializer {
                                     MerlinScreens.openConfigScreen(null);
                                     return 1;
                                 }))
-                        .then(ClientCommands.literal("acquisition")
-                                .executes(context -> {
-                                    MerlinScreens.openAcquisitionScreen(null);
-                                    return 1;
-                                }))
-                        .then(ClientCommands.literal("notices")
+                                .then(ClientCommands.literal("notices")
                                 .executes(context -> {
                                     MerlinScreens.openNoticesScreen(null);
                                     return 1;

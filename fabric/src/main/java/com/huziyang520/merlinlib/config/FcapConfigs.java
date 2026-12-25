@@ -5,6 +5,7 @@ package com.huziyang520.merlinlib.config;
 import com.huziyang520.merlinlib.Constants;
 import fuzs.forgeconfigapiport.fabric.api.v6.ConfigRegistry;
 import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig;
+import java.util.List;
 
 public final class FcapConfigs {
     private static final ModConfig.Type SHARED_TYPE = resolveSharedType();
@@ -95,6 +96,17 @@ public final class FcapConfigs {
 
         spec.push("notices")
                 .bool("enabled", true, "Show the join notices business mods registered through MerlinLib.")
+                .pop();
+
+        spec.push("acquisition")
+                .list("loot", List.of(),
+                        "Full enchantment ids that loot chests and fishing may not give, for example minecraft:sharpness or practical_enchantments:freyr.")
+                .list("trade", List.of(),
+                        "Full enchantment ids that villager and wandering trader offers may not give, for example minecraft:sharpness or practical_enchantments:freyr.")
+                .list("enchanting_table", List.of(),
+                        "Full enchantment ids the enchanting table may not give, for example minecraft:sharpness or practical_enchantments:freyr.")
+                .list("evolution", List.of(),
+                        "Full enchantment ids the evolution table may not produce, for example practical_enchantments:freyr.")
                 .pop();
     }
 }

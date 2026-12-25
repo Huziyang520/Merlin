@@ -11,5 +11,8 @@ public interface ConfigReader {
     double getDouble(String key, double fallback, double min, double max);
     int getColor(String key, int fallback);
     String getString(String key, String fallback);
+    default List<String> getList(String key, List<String> fallback) {
+        return fallback;
+    }
     List<ContentError> errors();
 }

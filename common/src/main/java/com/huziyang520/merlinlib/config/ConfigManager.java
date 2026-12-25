@@ -61,6 +61,10 @@ public final class ConfigManager {
         return backend != null ? backend.view() : TomlFile.read(ServerConfig.path(), ServerConfig.defaults());
     }
 
+    public static List<String> serverList(String key) {
+        return serverView().getList(key, List.of());
+    }
+
     public static synchronized void reload() {
         client = ClientConfig.load(clientView());
         server = ServerConfig.load(serverView());

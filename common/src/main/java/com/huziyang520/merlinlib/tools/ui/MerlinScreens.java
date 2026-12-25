@@ -20,10 +20,6 @@ public final class MerlinScreens {
         }
     }
 
-    public static void openAcquisitionScreen(Screen parent) {
-        Minecraft.getInstance().setScreenAndShow(new AcquisitionScreen(parent));
-    }
-
     public static void openNoticesScreen(Screen parent) {
         Minecraft.getInstance().setScreenAndShow(new NoticesScreen(parent));
     }

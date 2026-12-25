@@ -37,11 +37,6 @@ public class MerlinLibNeoForgeClient {
                             MerlinScreens.openConfigScreen(null);
                             return 1;
                         }))
-                .then(Commands.literal("acquisition")
-                        .executes(context -> {
-                            MerlinScreens.openAcquisitionScreen(null);
-                            return 1;
-                        }))
                 .then(Commands.literal("notices")
                         .executes(context -> {
                             MerlinScreens.openNoticesScreen(null);

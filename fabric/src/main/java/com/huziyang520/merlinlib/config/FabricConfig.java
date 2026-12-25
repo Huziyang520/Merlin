@@ -3,7 +3,6 @@
 package com.huziyang520.merlinlib.config;
 
 import com.huziyang520.merlinlib.Constants;
-import com.huziyang520.merlinlib.client.MerlinFcapSectionScreen;
 import com.huziyang520.merlinlib.tools.ui.ConfigScreens;
 import fuzs.forgeconfigapiport.fabric.api.v6.ModConfigEvents;
 import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig;
@@ -42,8 +41,7 @@ public final class FabricConfig {
         }
         ModContainer container = FabricLoader.getInstance().getModContainer(Constants.MOD_ID).orElse(null);
         if (container != null) {
-            ConfigScreens.install(parent -> new ConfigurationScreen(container, parent,
-                (screen, type, config, title) -> new MerlinFcapSectionScreen(screen, type, config, title)));
+            ConfigScreens.install(parent -> new ConfigurationScreen(container, parent));
         }
         Constants.LOG.info("[MerlinLib] Forge Config API Port found: the configuration screen is the NeoForge one");
         return true;
