@@ -1,8 +1,8 @@
-// The Forge Config API Port configuration pages on Fabric: same notices row and acquisition row as NeoForge.
+// The Forge Config API Port configuration pages on Fabric: an extra top-level row opens MerlinLib's
+// enchantment acquisition blacklist page.
 
 package com.huziyang520.merlinlib.client;
 
-import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.huziyang520.merlinlib.config.ConfigOption;
 import com.huziyang520.merlinlib.tools.ui.MerlinScreens;
 import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig;
@@ -15,26 +15,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class MerlinFcapSectionScreen extends ConfigurationScreen.ConfigurationSectionScreen {
-    private static final String NOTICES = "notices";
     private static final String ACQUISITION = "acquisition";
 
     public MerlinFcapSectionScreen(Screen parent, ModConfig.Type type, ModConfig config, Component title) {
         super(parent, type, config, title);
-    }
-
-    @Override
-    protected Element createSection(String key, UnmodifiableConfig subconfig, UnmodifiableConfig subsection) {
-        if (!NOTICES.equals(key)) {
-            return super.createSection(key, subconfig, subsection);
-        }
-        Component name = Component.translatable(ConfigOption.KEY_PREFIX + NOTICES);
-        Component tooltip = Component.translatable(ConfigOption.KEY_PREFIX + NOTICES + ".open.tooltip");
-        Button button = Button.builder(Component.translatable(ConfigOption.KEY_PREFIX + "notices.open"),
-                        pressed -> MerlinScreens.openNoticesScreen(this))
-                .tooltip(Tooltip.create(tooltip))
-                .width(Button.DEFAULT_WIDTH)
-                .build();
-        return new Element(name, tooltip, button, false);
     }
 
     @Override
