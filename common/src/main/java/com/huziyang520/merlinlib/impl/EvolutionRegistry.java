@@ -149,7 +149,11 @@ public final class EvolutionRegistry implements EvolutionApi {
         boolean book = stack.is(Items.ENCHANTED_BOOK);
         ItemEnchantments carried = stack.getEnchantments();
         Set<Holder<Enchantment>> owned = new HashSet<>(carried.keySet());
-        for (Holder.Reference<Enchantment> candidate : lookup.listElements().toList()) {
+        Iterable<Holder.Reference<Enchantment>> candidates = rule == null || rule.transmuteTargets().isEmpty()
+                ? lookup.listElements().toList()
+                : rule.transmuteTargets().stream().map(id -> lookup.get(key(id)))
+                        .flatMap(Optional::stream).toList();
+        for (Holder.Reference<Enchantment> candidate : candidates) {
             if (!isEligible(candidate, stack, owned, book)) {
                 continue;
             }

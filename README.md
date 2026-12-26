@@ -22,7 +22,7 @@ Everything is reached through one entry point, `com.huziyang520.merlinlib.api.Me
 | Effects | Register a mob effect; recolour or disable an existing one from the config. |
 | Potions | Register potions, including the normal / long / strong variants of one effect. |
 | Enchantment events | Eight built-in types, the equipment scan done for you, matched by enchantment id. |
-| Evolution | Rules that upgrade an enchantment, transmute it into another, or fail — optionally requiring a source level and item tag, and keeping the source on success. |
+| Evolution | Rules that upgrade an enchantment, transmute it into another, or fail — optionally requiring a source level and item tag, keeping the source on success, and limiting transmutation to a chosen set of enchantments. |
 | Loot and drops | Put enchanted books or items into vanilla loot tables and mob drops; place a stack at a death or a block. |
 | Join notices | A chat message shown when a player arrives, with the per-mod switch handled for you. |
 | Server lifecycle | Starting / started / stopping and player join, the two start moments kept distinct. |

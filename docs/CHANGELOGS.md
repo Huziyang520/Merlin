@@ -1,3 +1,7 @@
+### 1.5.1 (2026-12-26)
+
+- `EvolutionRule` gains an optional transmutation target list: when set, transmutation picks only from those enchantments instead of the whole registry. Existing constructors and behaviour are unchanged.
+
 ### 1.4.8 (2026-12-22)
 
 - New `MerlinApi.visual()` API: configurable animated colour gradient for enchantment names, animated coloured glint for selected items, and an optional recolour of the vanilla glint. All switches appear in the client configuration screen.

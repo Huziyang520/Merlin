@@ -290,6 +290,14 @@ keep-source evolution cannot run twice on the same item.
 EvolutionRule rule = new EvolutionRule(from, to, 0.90F, 0.0F, 64, 240, 5, true, myItemTag);
 ```
 
+The last constructor also accepts a list of enchantment ids to restrict transmutation to; an empty list keeps the default
+behaviour of picking from the whole enchantment registry.
+
+```java
+EvolutionRule rule = new EvolutionRule(from, to, 0.75F, 0.20F, 8, 120, 3, false, null, 0,
+        List.of(Identifier.withDefaultNamespace("frost_walker"), Identifier.withDefaultNamespace("soul_speed")));
+```
+
 ### Afterimages
 
 `MerlinApi.afterimage()` records how a living entity looks right now and replays that look as a translucent
@@ -510,6 +518,13 @@ MerlinApi.evolution().replace(rule);
 
 ```java
 EvolutionRule rule = new EvolutionRule(from, to, 0.90F, 0.0F, 64, 240, 5, true, myItemTag);
+```
+
+最后一个构造器还可传入一组附魔 id，把转化结果限定在这些附魔内；留空时维持从整个附魔注册表按权重抽取的默认行为。
+
+```java
+EvolutionRule rule = new EvolutionRule(from, to, 0.75F, 0.20F, 8, 120, 3, false, null, 0,
+        List.of(Identifier.withDefaultNamespace("frost_walker"), Identifier.withDefaultNamespace("soul_speed")));
 ```
 
 ### 残影
